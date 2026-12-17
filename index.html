@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RéviZen — mon organiseur de révisions</title>
+<meta name="claude:search" content="RéviZen est un organiseur scolaire personnel en français pour gérer ses devoirs, planifier des séances de travail, créer des fiches de révision et des flashcards, et préparer le brevet (puis la seconde). On y suit sa progression, un temps de révision, des objectifs, des récompenses et une série de jours. Tableau de bord avec devoirs du lendemain, contrôles, révisions et motivation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,600&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f5fb; --bg2:#eef0fb;
+  --card:#ffffff; --card-soft:#f8f9ff;
+  --ink:#1f2340; --muted:#6b7190; --faint:#9aa0bf;
+  --line:#e8eaf6;
+  --primary:#6366f1; --primary-d:#4f46e5; --primary-soft:#eef0ff;
+  --violet:#8b5cf6; --sky:#0ea5e9;
+  --green:#22c55e; --green-soft:#e7f9ee;
+  --amber:#f59e0b; --amber-soft:#fff5e4;
+  --red:#ef4444; --red-soft:#fdecec;
+  --shadow:0 6px 24px rgba(60,66,120,.08);
+  --shadow-lg:0 18px 48px rgba(60,66,120,.16);
+  --r:18px; --r-sm:12px;
+}
+@media (prefers-color-scheme: dark){
+ :root{
+  --bg:#13162a; --bg2:#171a33;
+  --card:#1e2240; --card-soft:#232746;
+  --ink:#eef0ff; --muted:#a6acd6; --faint:#767ca6;
+  --line:#2c3157;
+  --primary:#818cf8; --primary-d:#6366f1; --primary-soft:#262c55;
+  --green-soft:#16321f; --amber-soft:#39300f; --red-soft:#3a1f22;
+  --shadow:0 6px 24px rgba(0,0,0,.35); --shadow-lg:0 18px 48px rgba(0,0,0,.5);
+ }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Nunito',system-ui,sans-serif;
+  background:linear-gradient(160deg,var(--bg),var(--bg2));
+  color:var(--ink); min-height:100vh; font-weight:600;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-weight:700}
+input,select,textarea{font-family:inherit;font-weight:600;color:var(--ink)}
+h1,h2,h3,h4{font-family:'Fredoka',sans-serif;margin:0;font-weight:600;letter-spacing:-.2px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+
+/* ---------- Layout ---------- */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:256px;flex-shrink:0;background:var(--card);border-right:1px solid var(--line);
+  padding:20px 14px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  display:flex;flex-direction:column;gap:6px;z-index:40;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 10px 16px}
+.brand .logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--violet));
+  display:grid;place-items:center;font-size:22px;box-shadow:var(--shadow)}
+.brand b{font-family:'Fredoka';font-size:22px;color:var(--ink);line-height:1}
+.brand small{display:block;color:var(--faint);font-size:11px;font-weight:700;letter-spacing:.3px}
+.nav-btn{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:13px;color:var(--muted);
+  font-size:15px;transition:.15s;text-align:left;width:100%}
+.nav-btn .ic{font-size:19px;width:22px;text-align:center}
+.nav-btn:hover{background:var(--card-soft);color:var(--ink)}
+.nav-btn.active{background:var(--primary-soft);color:var(--primary-d)}
+.nav-sub{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px 20px;padding-left:12px;border-left:2px solid var(--line)}
+.nav-sub button{padding:7px 11px;border-radius:10px;font-size:13.5px;color:var(--muted);text-align:left}
+.nav-sub button:hover{background:var(--card-soft);color:var(--ink)}
+.nav-sub button.active{color:var(--primary-d);background:var(--primary-soft)}
+.side-foot{margin-top:auto;padding:12px 10px 4px;border-top:1px solid var(--line)}
+.mini-stat{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
+.mini-stat .pill{background:var(--primary-soft);color:var(--primary-d);padding:3px 9px;border-radius:20px;font-weight:800}
+
+.main{flex:1;min-width:0;padding:26px 30px 60px;max-width:1120px;margin:0 auto;width:100%}
+.topbar{display:none}
+
+/* ---------- Generic ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+.grid{display:grid;gap:16px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
+.section-title h2{font-size:22px}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:#fff;padding:10px 16px;border-radius:12px;
+  font-size:14.5px;box-shadow:0 4px 14px rgba(99,102,241,.35);transition:.15s}
+.btn:hover{background:var(--primary-d);transform:translateY(-1px)}
+.btn.ghost{background:var(--card-soft);color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--primary-soft);color:var(--primary-d)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn.green{background:var(--green);box-shadow:0 4px 14px rgba(34,197,94,.35)}
+.btn.danger{background:var(--red);box-shadow:0 4px 14px rgba(239,68,68,.3)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:20px;font-size:12.5px;font-weight:800}
+.input,select.input,textarea.input{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;
+  background:var(--card-soft);font-size:14.5px;outline:none;transition:.15s}
+.input:focus{border-color:var(--primary);background:var(--card)}
+textarea.input{resize:vertical;min-height:90px;line-height:1.5}
+label.fld{display:block;margin-bottom:12px}
+label.fld span{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:800}
+.hello h1{font-size:30px}
+.progress{height:12px;background:var(--line);border-radius:20px;overflow:hidden}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--violet));border-radius:20px;transition:width .5s}
+.progress.green>i{background:linear-gradient(90deg,var(--green),#4ade80)}
+.empty{text-align:center;color:var(--faint);padding:30px 10px}
+.empty .big{font-size:40px;margin-bottom:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{padding:9px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:14px}
+.tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.badge-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+/* stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.tile .k{font-size:12.5px;color:var(--muted);font-weight:800;display:flex;align-items:center;gap:6px}
+.tile .v{font-family:'Fredoka';font-size:30px;margin-top:4px}
+.tile .s{font-size:12px;color:var(--faint)}
+
+/* homework / lists */
+.item{display:flex;align-items:center;gap:13px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);transition:.15s}
+.item+.item{margin-top:10px}
+.item.done{opacity:.55}
+.item.urgent{border-color:#fbcaca;background:var(--red-soft)}
+.check{width:24px;height:24px;border-radius:8px;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;transition:.15s;background:var(--card)}
+.check.on{background:var(--green);border-color:var(--green);color:#fff}
+.item .ttl{flex:1;min-width:0}
+.item .ttl b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item.done .ttl b{text-decoration:line-through}
+.item .ttl .meta{font-size:12.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.icon-btn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--faint);font-size:16px}
+.icon-btn:hover{background:var(--card-soft);color:var(--red)}
+
+/* lesson color */
+.light-group{display:inline-flex;gap:5px;background:var(--card-soft);padding:4px;border-radius:20px}
+.light{width:20px;height:20px;border-radius:50%;opacity:.3;transition:.15s;border:none;padding:0}
+.light:hover{opacity:.7}
+.light.red{background:var(--red)} .light.orange{background:var(--amber)} .light.green{background:var(--green)}
+.light.on{opacity:1;transform:scale(1.15);box-shadow:0 0 0 3px var(--card),0 0 0 5px currentColor}
+
+/* weekly planner */
+.planner{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;overflow-x:auto}
+.day-col{background:var(--card-soft);border-radius:12px;padding:8px;min-height:130px;min-width:0}
+.day-col h4{font-size:12px;text-align:center;color:var(--muted);margin-bottom:8px;text-transform:capitalize}
+.day-col.today{background:var(--primary-soft);outline:2px solid var(--primary)}
+.sess{font-size:11.5px;padding:6px 7px;border-radius:9px;margin-bottom:6px;color:#fff;font-weight:800;position:relative;line-height:1.2}
+.sess small{opacity:.9;font-weight:700}
+.sess .x{position:absolute;top:2px;right:4px;opacity:.7;font-size:12px}
+
+/* fiches / decks */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.fcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;transition:.15s;cursor:pointer}
+.fcard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.fcard h4{font-size:16px} .fcard .excerpt{font-size:13px;color:var(--muted);line-height:1.5;flex:1;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.folder-head{display:flex;align-items:center;gap:10px;margin:20px 0 12px}
+.folder-head .dot{width:14px;height:14px;border-radius:5px}
+.folder-head h3{font-size:17px}
+
+/* flashcard study */
+.flash{perspective:1200px;max-width:520px;margin:0 auto}
+.flash-inner{position:relative;width:100%;min-height:260px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+.flash-inner.flip{transform:rotateY(180deg)}
+.flash-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;padding:30px;display:grid;place-items:center;
+  text-align:center;font-size:20px;box-shadow:var(--shadow-lg)}
+.flash-face.front{background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff}
+.flash-face.back{background:var(--card);border:2px solid var(--primary);transform:rotateY(180deg)}
+.flash-face .lbl{position:absolute;top:14px;left:18px;font-size:12px;opacity:.7;font-weight:800;text-transform:uppercase}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(20,22,45,.55);backdrop-filter:blur(3px);z-index:100;display:grid;place-items:center;padding:16px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{background:var(--card);border-radius:22px;box-shadow:var(--shadow-lg);width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:24px;animation:pop .2s}
+.modal.wide{max-width:760px}
+@keyframes pop{from{transform:scale(.95);opacity:0}}
+.modal h3{font-size:21px;margin-bottom:16px;display:flex;align-items:center;gap:9px}
+.modal .close{position:absolute}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+
+/* timer */
+.timer-ring{font-family:'Fredoka';font-size:62px;text-align:center;letter-spacing:1px}
+.ai-box{background:var(--primary-soft);border:1px dashed var(--primary);border-radius:14px;padding:14px;font-size:13.5px;color:var(--primary-d);display:flex;gap:10px;align-items:flex-start}
+
+/* fiche render */
+.fiche-body{line-height:1.65;font-size:15px}
+.fiche-body h3{font-size:19px;margin:18px 0 6px;color:var(--primary-d)}
+.fiche-body h4{font-size:16px;margin:14px 0 4px}
+.fiche-body ul,.fiche-body ol{margin:6px 0 6px 4px;padding-left:20px}
+.fiche-body li{margin:4px 0}
+.fiche-body p{margin:8px 0}
+.fiche-body strong{color:var(--ink)}
+
+/* reward / goal */
+.goal{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.goal.done{background:var(--green-soft);border-color:#bbf0cb}
+.reward{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:13px}
+.reward.claimed{opacity:.6}
+
+/* bars chart */
+.bars{display:flex;align-items:flex-end;gap:10px;height:140px;padding-top:10px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.bar{width:100%;max-width:38px;background:linear-gradient(180deg,var(--primary),var(--violet));border-radius:8px 8px 4px 4px;min-height:4px;transition:height .5s}
+.bar-wrap small{font-size:11px;color:var(--muted);white-space:nowrap}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:12px 20px;border-radius:14px;font-weight:800;z-index:200;box-shadow:var(--shadow-lg);animation:up .3s}
+@keyframes up{from{transform:translate(-50%,20px);opacity:0}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:300}
+
+.hamburger{display:none}
+.backdrop{display:none}
+.motive{background:linear-gradient(135deg,var(--primary),var(--violet));color:#fff;border-radius:var(--r);padding:18px 22px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px}
+.motive .emoji{font-size:34px}
+.subject-tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:20px}
+
+@media(max-width:860px){
+  .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:.25s;box-shadow:var(--shadow-lg)}
+  .sidebar.open{transform:none}
+  .backdrop.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:39}
+  .main{padding:72px 16px 60px}
+  .topbar{display:flex;align-items:center;gap:12px;position:fixed;top:0;left:0;right:0;height:56px;
+    background:var(--card);border-bottom:1px solid var(--line);padding:0 14px;z-index:38}
+  .hamburger{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--card-soft);font-size:20px}
+  .topbar b{font-family:'Fredoka';font-size:18px}
+  .hello h1{font-size:24px}
+  .planner{grid-template-columns:repeat(7,minmax(118px,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="backdrop" id="backdrop" onclick="toggleSidebar(false)"></div>
+<div class="topbar">
+  <button class="hamburger" onclick="toggleSidebar(true)">☰</button>
+  <b>RéviZen</b>
+</div>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main" id="main"></main>
+</div>
+<div id="modal-root"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ============================= STATE ============================= */
+const KEY='revizen_data_v1';
+const COLORS=['#6366f1','#ec4899','#f59e0b','#10b981','#0ea5e9','#8b5cf6','#ef4444','#14b8a6','#f97316','#64748b','#d946ef','#84cc16'];
+
+function defaultBrevetSeed(){
+  // matières + chapitres par défaut pour le brevet (3e)
+  return [
+    {name:'Français',emoji:'📖',color:'#ec4899',chaps:['Grammaire & classes de mots','Conjugaison (tous les temps)','Orthographe & dictée','Analyse de texte','Figures de style','Argumentation','Rédaction','Œuvres au programme']},
+    {name:'Mathématiques',emoji:'➗',color:'#6366f1',chaps:['Nombres & calculs (fractions, puissances)','Calcul littéral & équations','Fonctions (linéaires, affines)','Proportionnalité & pourcentages','Statistiques & probabilités','Théorème de Thalès','Théorème de Pythagore','Trigonométrie','Transformations & géométrie','Algorithmique (Scratch)']},
+    {name:'Histoire-Géo-EMC',emoji:'🌍',color:'#f59e0b',chaps:['1re Guerre mondiale','Régimes totalitaires','2de Guerre mondiale','La Ve République','Guerre froide & décolonisation','Aires urbaines & espaces productifs','La France dans l\u2019UE et le monde','EMC : République & citoyenneté']},
+    {name:'Physique-Chimie',emoji:'⚗️',color:'#0ea5e9',chaps:['Organisation de la matière','Transformations chimiques','Mouvements & interactions','Énergie','Signaux (lumière, son, électricité)']},
+    {name:'SVT',emoji:'🧬',color:'#10b981',chaps:['Le corps humain & la santé','Génétique & évolution','La Terre & les risques','Écosystèmes & environnement']},
+    {name:'Technologie',emoji:'⚙️',color:'#64748b',chaps:['Objets techniques','Programmation','Chaîne d\u2019énergie et d\u2019information']},
+    {name:'Anglais',emoji:'🇬🇧',color:'#8b5cf6',chaps:['Compréhension orale','Compréhension écrite','Expression','Grammaire & vocabulaire']},
+  ];
+}
+function defaultSecondeSeed(){
+  return [
+    {name:'Français',emoji:'📖',color:'#ec4899',chaps:['Roman','Théâtre','Poésie','Littérature d\u2019idées','Méthode commentaire','Méthode dissertation']},
+    {name:'Mathématiques',emoji:'➗',color:'#6366f1',chaps:['Nombres & calculs','Fonctions','Équations & inéquations','Géométrie repérée','Vecteurs','Statistiques & probabilités','Algorithmique (Python)']},
+    {name:'Histoire-Géo',emoji:'🌍',color:'#f59e0b',chaps:['Le monde méditerranéen','L\u2019Europe moderne','Révolutions','Environnement & développement','Mobilités']},
+    {name:'Physique-Chimie',emoji:'⚗️',color:'#0ea5e9',chaps:['Constitution de la matière','Mouvements','Ondes & signaux','Énergie']},
+    {name:'SVT',emoji:'🧬',color:'#10b981',chaps:['La Terre dans l\u2019Univers','Le vivant & son évolution','Corps humain & santé']},
+    {name:'SES',emoji:'📊',color:'#14b8a6',chaps:['Marché','Monnaie','Socialisation','Entreprise']},
+    {name:'Anglais',emoji:'🇬🇧',color:'#8b5cf6',chaps:['Compréhension','Expression','Grammaire']},
+    {name:'Espagnol',emoji:'🇪🇸',color:'#f97316',chaps:['Compréhension','Expression','Grammaire']},
+  ];
+}
+
+function freshState(){
+  const st={
+    profile:{name:'',examMode:'brevet',examDate:'2027-07-01'},
+    subjects:[], homework:[], sessions:[], exams:[], revisions:[],
+    fiches:[], decks:[], chapters:[],
+    studyLog:{}, goals:[], rewards:[],
+    points:0, streak:0, lastWin:null, onboarded:false,
+    createdAt:Date.now()
+  };
+  return st;
+}
+let S = load();
+function load(){
+  try{const r=localStorage.getItem(KEY);if(r)return Object.assign(freshState(),JSON.parse(r));}catch(e){}
+  return freshState();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function uid(){return Math.random().toString(36).slice(2,10)}
+
+/* seed subjects+chapters from a template */
+function seedFromTemplate(tpl){
+  tpl.forEach(t=>{
+    const sid=uid();
+    S.subjects.push({id:sid,name:t.name,emoji:t.emoji,color:t.color});
+    t.chaps.forEach(c=> S.chapters.push({id:uid(),subjectId:sid,name:c,revised:false,lesson:null}));
+  });
+}
+
+/* ============================= HELPERS ============================= */
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function subj(id){return S.subjects.find(s=>s.id===id)}
+function todayISO(d){d=d||new Date();return d.toISOString().slice(0,10)}
+function parseD(iso){const[a,b,c]=iso.split('-').map(Number);return new Date(a,b-1,c)}
+function fmtDate(iso){try{return parseD(iso).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}catch(e){return iso}}
+function fmtShort(iso){try{return parseD(iso).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}catch(e){return iso}}
+function daysBetween(iso){const a=new Date();a.setHours(0,0,0,0);const b=parseD(iso);return Math.round((b-a)/864e5)}
+function capit(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+
+function nextSchoolInfo(){
+  const now=new Date();const d=now.getDay();
+  const mk=n=>{const t=new Date(now);t.setDate(t.getDate()+n);return todayISO(t)};
+  if(d===6) return {dates:[mk(2),mk(3)],label:'pour lundi et mardi'};        // samedi
+  if(d===0) return {dates:[mk(1),mk(2)],label:'pour lundi et mardi'};        // dimanche
+  if(d===5) return {dates:[mk(3)],label:'pour lundi'};                       // vendredi
+  return {dates:[mk(1)],label:'pour demain'};
+}
+function examLabel(){return S.profile.examMode==='brevet'?'Brevet':'Bac (Seconde)'}
+
+/* ============================= AI (sample) ============================= */
+let AI=null, aiTried=false;
+async function initAI(){
+  try{ if(window.claude&&window.claude.use){ AI=await window.claude.use('sample'); } }catch(e){ AI=null; }
+  aiTried=true;
+  document.querySelectorAll('[data-ai-dep]').forEach(el=>{el.style.display=AI?'':'none'});
+}
+function aiReady(){return !!AI}
+
+/* safe mini-markdown -> html */
+function mdSafe(md){
+  const lines=String(md||'').split('\n');let out='';let list=null;
+  const inl=s=>s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<em>$2</em>');
+  const close=()=>{if(list){out+=`</${list}>`;list=null}};
+  for(let raw of lines){
+    const line=esc(raw).trim();
+    if(/^###?\s/.test(raw)){close();out+=`<h4>${inl(line.replace(/^#+\s*/,''))}</h4>`;continue}
+    if(/^#\s/.test(raw)){close();out+=`<h3>${inl(line.replace(/^#+\s*/,''))}</h3>`;continue}
+    let m;
+    if((m=raw.match(/^\s*[-*+]\s+(.*)/))){if(list!=='ul'){close();out+='<ul>';list='ul'}out+=`<li>${inl(esc(m[1]))}</li>`;continue}
+    if((m=raw.match(/^\s*\d+[.)]\s+(.*)/))){if(list!=='ol'){close();out+='<ol>';list='ol'}out+=`<li>${inl(esc(m[1]))}</li>`;continue}
+    if(line===''){close();continue}
+    close();out+=`<p>${inl(line)}</p>`;
+  }
+  close();return out;
+}
+
+/* ============================= NAV / ROUTER ============================= */
+const VIEWS={
+  dashboard:{ic:'🏠',label:'Tableau de bord'},
+  devoirs:{ic:'📝',label:'Devoirs'},
+  planning:{ic:'📅',label:'Planning'},
+  revisions:{ic:'📚',label:'Révisions',subs:{fiches:'Fiches',flashcards:'Flashcards',chapitres:'Chapitres'}},
+  brevet:{ic:'🎓',label:'Brevet',subs:{programme:'Programme',matieres:'Matières & chapitres',annales:'Annales & sujets',simulation:'Simulation d\u2019épreuve'}},
+  progression:{ic:'📈',label:'Progression'},
+  parametres:{ic:'⚙️',label:'Paramètres'},
+};
+let route={view:'dashboard',sub:null};
+function go(view,sub){
+  route.view=view; route.sub=sub||null;
+  location.hash=view+(sub?'/'+sub:'');
+  render(); toggleSidebar(false);
+}
+window.addEventListener('hashchange',()=>{readHash();render()});
+function readHash(){
+  const h=location.hash.replace(/^#/,'').split('/');
+  if(VIEWS[h[0]]){route.view=h[0];route.sub=h[1]||null;}
+}
+
+/* ============================= RENDER ============================= */
+function renderSidebar(){
+  const sb=document.getElementById('sidebar');
+  const lvl=Math.floor(S.points/100)+1;
+  let nav='';
+  for(const [k,v] of Object.entries(VIEWS)){
+    const label = k==='brevet'?examLabel():v.label;
+    const active=route.view===k;
+    nav+=`<button class="nav-btn ${active?'active':''}" onclick="go('${k}')"><span class="ic">${v.ic}</span>${esc(label)}</button>`;
+    if(v.subs&&active){
+      nav+='<div class="nav-sub">';
+      for(const [sk,sv] of Object.entries(v.subs))
+        nav+=`<button class="${route.sub===sk?'active':''}" onclick="go('${k}','${sk}')">${esc(sv)}</button>`;
+      nav+='</div>';
+    }
+  }
+  sb.innerHTML=`
+    <div class="brand">
+      <div class="logo">🎯</div>
+      <div><b>RéviZen</b><small>Organise · Révise · Réussis</small></div>
+    </div>
+    ${nav}
+    <div class="side-foot">
+      <div class="mini-stat"><span>⭐ Niveau ${lvl}</span><span class="pill">${S.points} pts</span></div>
+      <div class="mini-stat" style="margin-top:8px"><span>🔥 Série</span><span class="pill">${S.streak} j</span></div>
+    </div>`;
+}
+
+function render(){
+  renderSidebar();
+  const m=document.getElementById('main');
+  if(!S.onboarded){m.innerHTML=viewOnboard();return;}
+  let html='';
+  switch(route.view){
+    case 'dashboard':html=viewDashboard();break;
+    case 'devoirs':html=viewDevoirs();break;
+    case 'planning':html=viewPlanning();break;
+    case 'revisions':html=viewRevisions();break;
+    case 'brevet':html=viewBrevet();break;
+    case 'progression':html=viewProgression();break;
+    case 'parametres':html=viewParametres();break;
+    default:html=viewDashboard();
+  }
+  m.innerHTML=html;
+  if(route.view==='progression')drawStudyChart();
+  document.querySelectorAll('[data-ai-dep]').forEach(el=>{el.style.display=AI?'':'none'});
+}
+
+/* ---------- ONBOARDING ---------- */
+function viewOnboard(){
+  return `<div style="max-width:560px;margin:6vh auto">
+    <div class="card" style="text-align:center">
+      <div style="font-size:54px">🎯</div>
+      <h1 style="font-size:30px;margin:8px 0">Bienvenue sur RéviZen !</h1>
+      <p class="muted" style="margin-bottom:22px">Ton organiseur pour gérer tes devoirs, réviser malin et foncer vers le brevet. 💪</p>
+      <label class="fld" style="text-align:left"><span>Comment tu t'appelles ?</span>
+        <input class="input" id="ob-name" placeholder="Ton prénom"></label>
+      <label class="fld" style="text-align:left"><span>Ton objectif cette année</span>
+        <select class="input" id="ob-mode">
+          <option value="brevet">🎓 Le Brevet (3e)</option>
+          <option value="bac">📘 Début du Bac (Seconde)</option>
+        </select></label>
+      <label class="fld" style="text-align:left"><span>Veux-tu des matières & chapitres prêts à l'emploi ?</span>
+        <select class="input" id="ob-seed">
+          <option value="yes">Oui, pré-remplis pour moi ✨</option>
+          <option value="no">Non, je ferai les miennes</option>
+        </select></label>
+      <button class="btn" style="width:100%;justify-content:center;margin-top:8px" onclick="finishOnboard()">C'est parti ! 🚀</button>
+    </div></div>`;
+}
+function finishOnboard(){
+  S.profile.name=document.getElementById('ob-name').value.trim()||'Champion·ne';
+  const mode=document.getElementById('ob-mode').value;
+  S.profile.examMode=mode;
+  if(document.getElementById('ob-seed').value==='yes')
+    seedFromTemplate(mode==='brevet'?defaultBrevetSeed():defaultSecondeSeed());
+  // default rewards
+  S.rewards=[
+    {id:uid(),text:'Un épisode de ma série 📺',cost:60,claimed:false},
+    {id:uid(),text:'Une pause goûter gourmand 🍪',cost:40,claimed:false},
+    {id:uid(),text:'Une sortie entre amis 🎉',cost:200,claimed:false},
+  ];
+  S.onboarded=true;save();render();confetti();toast('Bienvenue '+S.profile.name+' ! 🎉');
+}
+
+/* ---------- DASHBOARD ---------- */
+function motivMsg(){
+  const msgs=['Chaque petit effort compte. Tu avances ! 🌱','La régularité bat le talent. Continue ! 🔥',
+    'Un chapitre à la fois, et le brevet est à toi. 🎓','Ton futur toi te dit merci. 💜',
+    'Commence maintenant, même 10 minutes. ⏱️','Tu es plus proche du but qu\u2019hier. 🚀'];
+  return msgs[new Date().getDate()%msgs.length];
+}
+function hwForDates(dates){return S.homework.filter(h=>dates.includes(h.due))}
+function viewDashboard(){
+  const now=new Date();
+  const hello=`Bonjour ${esc(S.profile.name)} 👋`;
+  const dateStr=capit(now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  const nx=nextSchoolInfo();
+  const dueNext=hwForDates(nx.dates).sort((a,b)=>a.due.localeCompare(b.due));
+  const doneNext=dueNext.filter(h=>h.done).length;
+  const pctNext=dueNext.length?Math.round(doneNext/dueNext.length*100):100;
+
+  const upcomingExams=S.exams.filter(e=>daysBetween(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  const plannedRev=S.revisions.filter(r=>daysBetween(r.date)>=0).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,4);
+  const exProg=examProgress();
+
+  return `
+  <div class="hello" style="margin-bottom:20px">
+    <h1>${hello}</h1><p class="muted" style="margin-top:4px">${dateStr}</p>
+  </div>
+  <div class="motive" style="margin-bottom:18px">
+    <span class="emoji">✨</span>
+    <div><b style="font-family:Fredoka;font-size:17px">${motivMsg()}</b>
+    <div style="opacity:.9;font-size:13.5px;margin-top:2px">Niveau ${Math.floor(S.points/100)+1} · ${S.points} points · Série de ${S.streak} jour${S.streak>1?'s':''} 🔥</div></div>
+    <button class="btn ghost" style="margin-left:auto;color:var(--primary-d);background:#fff" onclick="openFocus()">▶ Commencer à travailler</button>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <div class="card">
+      <div class="section-title"><h2 style="font-size:18px">📝 Devoirs ${esc(nx.label)}</h2>
+        <span class="chip" style="background:var(--primary-soft);color:var(--primary-d)">${pctNext}% fait</span></div>
+      <div class="progress green" style="margin-bottom:14px"><i style="width:${pctNext}%"></i></div>
+      ${dueNext.length? dueNext.map(h=>hwItem(h,true)).join('') :
+        '<div class="empty"><div class="big">🎉</div>Rien à rendre, profite !</div>'}
+    </div>
+
+    <div class="card">
+      <div class="section-title"><h2 style="font-size:18px">🗓️ Prochains contrôles</h2>
+        <button class="btn sm ghost" onclick="openExam()">+ Ajouter</button></div>
+      ${upcomingExams.length? upcomingExams.map(e=>{const s=subj(e.subjectId);const d=daysBetween(e.date);
+        return `<div class="item"><div class="ttl"><b>${esc(e.title)}</b>
+          <div class="meta">${s?`<span class="subject-tag" style="background:${s.color}22;color:${s.color}">${s.emoji} ${esc(s.name)}</span>`:''}
+          <span>${esc(fmtDate(e.date))}</span><span class="chip" style="background:var(--amber-soft);color:var(--amber)">${d===0?'aujourd\u2019hui':'dans '+d+' j'}</span></div></div>
+          <button class="icon-btn" onclick="delExam('${e.id}')">🗑</button></div>`}).join('')
+        :'<div class="empty"><div class="big">📅</div>Aucun contrôle prévu.</div>'}
+    </div>
+
+    <div class="card">
+      <div class="section-title"><h2 style="font-size:18px">📚 Révisions prévues</h2>
+        <button class="btn sm ghost" onclick="openRevPlan()">+ Prévoir</button></div>
+      ${plannedRev.length? plannedRev.map(r=>revItem(r)).join('')
+        :'<div class="empty"><div class="big">🧠</div>Planifie une révision pour garder le cap.</div>'}
+    </div>
+
+    <div class="card">
+      <div class="section-title"><h2 style="font-size:18px">🎓 Objectif ${esc(examLabel())}</h2>
+        <span class="chip" style="background:var(--primary-soft);color:var(--primary-d)">${exProg.pct}%</span></div>
+      <div class="progress" style="margin-bottom:10px"><i style="width:${exProg.pct}%"></i></div>
+      <p class="muted" style="font-size:13.5px">${exProg.done}/${exProg.total} chapitres maîtrisés · ${exProg.days>0?'J-'+exProg.days:'c\u2019est le moment !'} </p>
+      <button class="btn ghost" style="margin-top:12px;width:100%;justify-content:center" onclick="go('brevet','programme')">Voir mon programme →</button>
+    </div>
+  </div>`;
+}
+function examProgress(){
+  const total=S.chapters.length;
+  const done=S.chapters.filter(c=>c.lesson==='green'||c.revised).length;
+  return {total,done,pct:total?Math.round(done/total*100):0,days:daysBetween(S.profile.examDate)};
+}
+
+/* lesson lights widget */
+function lights(ch){
+  return `<div class="light-group" title="Est-ce que je connais ma leçon ?">
+    <button class="light red ${ch.lesson==='red'?'on':''}" onclick="setLesson('${ch.id}','red')" title="À revoir"></button>
+    <button class="light orange ${ch.lesson==='orange'?'on':''}" onclick="setLesson('${ch.id}','orange')" title="Presque"></button>
+    <button class="light green ${ch.lesson==='green'?'on':''}" onclick="setLesson('${ch.id}','green')" title="Je connais !"></button>
+  </div>`;
+}
+function setLesson(id,val){
+  const c=S.chapters.find(x=>x.id===id);if(!c)return;
+  const was=c.lesson; c.lesson=(c.lesson===val?null:val);
+  if(c.lesson==='green'&&!c.revised){c.revised=true;}
+  if(c.lesson==='green'&&was!=='green'){addPoints(15);registerWin();confetti(.5);toast('Chapitre maîtrisé ! +15 pts 🟢');}
+  save();render();
+}
+function revItem(r){
+  const s=subj(r.subjectId);const d=daysBetween(r.date);
+  return `<div class="item"><div class="ttl"><b>${esc(r.chapter)}</b>
+    <div class="meta">${s?`<span class="subject-tag" style="background:${s.color}22;color:${s.color}">${s.emoji} ${esc(s.name)}</span>`:''}
+    <span>${esc(fmtShort(r.date))}</span>${d===0?'<span class="chip" style="background:var(--green-soft);color:var(--green)">aujourd\u2019hui</span>':''}</div></div>
+    <button class="icon-btn" onclick="delRev('${r.id}')">🗑</button></div>`;
+}
+
+/* ---------- DEVOIRS ---------- */
+let hwFilter='all';
+function hwItem(h,compact){
+  const s=subj(h.subjectId);const d=daysBetween(h.due);
+  const urgent=!h.done&&d<=2&&d>=0; const late=!h.done&&d<0;
+  return `<div class="item ${h.done?'done':''} ${urgent?'urgent':''}">
+    <button class="check ${h.done?'on':''}" onclick="toggleHw('${h.id}')">${h.done?'✓':''}</button>
+    <div class="ttl"><b>${esc(h.title)}</b>
+      <div class="meta">
+        ${s?`<span class="subject-tag" style="background:${s.color}22;color:${s.color}">${s.emoji} ${esc(s.name)}</span>`:''}
+        <span>📅 ${esc(fmtShort(h.due))}</span>
+        ${late?'<span class="chip" style="background:var(--red-soft);color:var(--red)">en retard</span>':
+          urgent?`<span class="chip" style="background:var(--red-soft);color:var(--red)">${d===0?'pour aujourd\u2019hui':'dans '+d+' j'} ⚠️</span>`:
+          (!h.done&&d>=0?`<span class="faint">dans ${d} j</span>`:'')}
+      </div></div>
+    ${compact?'':`<button class="icon-btn" onclick="delHw('${h.id}')">🗑</button>`}
+  </div>`;
+}
+function viewDevoirs(){
+  let list=S.homework.slice();
+  if(hwFilter==='todo')list=list.filter(h=>!h.done);
+  else if(hwFilter==='done')list=list.filter(h=>h.done);
+  else if(hwFilter==='urgent')list=list.filter(h=>!h.done&&daysBetween(h.due)<=2);
+  else if(hwFilter!=='all')list=list.filter(h=>h.subjectId===hwFilter);
+  list.sort((a,b)=>(a.done-b.done)||a.due.localeCompare(b.due));
+  const urgentCount=S.homework.filter(h=>!h.done&&daysBetween(h.due)<=2&&daysBetween(h.due)>=0).length;
+  const subFilters=S.subjects.map(s=>`<button class="tab ${hwFilter===s.id?'active':''}" onclick="setHwFilter('${s.id}')">${s.emoji} ${esc(s.name)}</button>`).join('');
+  return `
+  <div class="section-title"><h2>📝 Mes devoirs</h2>
+    <button class="btn" onclick="openHw()">+ Ajouter un devoir</button></div>
+  ${urgentCount?`<div class="motive" style="background:linear-gradient(135deg,var(--amber),#fb923c);margin-bottom:16px">
+     <span class="emoji">⚠️</span><div><b style="font-family:Fredoka">${urgentCount} devoir${urgentCount>1?'s':''} urgent${urgentCount>1?'s':''} !</b>
+     <div style="opacity:.9;font-size:13.5px">À boucler très vite. Tu gères ! 💪</div></div></div>`:''}
+  <div class="tabs">
+    <button class="tab ${hwFilter==='all'?'active':''}" onclick="setHwFilter('all')">Tous</button>
+    <button class="tab ${hwFilter==='todo'?'active':''}" onclick="setHwFilter('todo')">À faire</button>
+    <button class="tab ${hwFilter==='urgent'?'active':''}" onclick="setHwFilter('urgent')">Urgents</button>
+    <button class="tab ${hwFilter==='done'?'active':''}" onclick="setHwFilter('done')">Terminés</button>
+    ${subFilters}
+  </div>
+  <div class="card">
+    ${list.length?list.map(h=>hwItem(h)).join(''):'<div class="empty"><div class="big">📭</div>Aucun devoir ici. Ajoute-en un pour t\u2019organiser !</div>'}
+  </div>`;
+}
+function setHwFilter(f){hwFilter=f;render()}
+function toggleHw(id){const h=S.homework.find(x=>x.id===id);if(!h)return;h.done=!h.done;
+  if(h.done){addPoints(10);registerWin();confetti(.4);toast('Devoir terminé ! +10 pts ✅');}save();render();}
+function delHw(id){S.homework=S.homework.filter(h=>h.id!==id);save();render();}
+
+/* ---------- PLANNING ---------- */
+const DAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+function viewPlanning(){
+  const todayIdx=(new Date().getDay()+6)%7;
+  let cols='';
+  for(let i=0;i<7;i++){
+    const sess=S.sessions.filter(s=>s.day===i).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+    cols+=`<div class="day-col ${i===todayIdx?'today':''}">
+      <h4>${DAYS[i]}</h4>
+      ${sess.map(s=>{const sj=subj(s.subjectId);const col=sj?sj.color:'#6366f1';
+        return `<div class="sess" style="background:${col}"><span class="x" onclick="delSess('${s.id}')">×</span>
+          ${s.time?`<small>${esc(s.time)}${s.dur?' · '+s.dur+'min':''}</small><br>`:''}${esc(sj?sj.emoji+' '+sj.name:s.title||'Travail')}
+          ${s.title&&sj?`<br><small style="font-weight:600">${esc(s.title)}</small>`:''}</div>`}).join('')}
+      <button class="btn sm ghost" style="width:100%;justify-content:center;font-size:12px" onclick="openSess(${i})">+ Séance</button>
+    </div>`;
+  }
+  return `
+  <div class="section-title"><h2>📅 Mon planning de travail</h2>
+    <button class="btn" onclick="openSess()">+ Planifier une séance</button></div>
+  <p class="muted" style="margin:-6px 0 16px">Organise tes séances de révision sur la semaine. Un peu chaque jour = de grands résultats. 🌟</p>
+  <div class="card"><div class="planner">${cols}</div></div>`;
+}
+function delSess(id){S.sessions=S.sessions.filter(s=>s.id!==id);save();render();}
+
+/* ---------- REVISIONS ---------- */
+function viewRevisions(){
+  const sub=route.sub||'fiches';
+  const tabs=`<div class="tabs">
+    <button class="tab ${sub==='fiches'?'active':''}" onclick="go('revisions','fiches')">📄 Fiches</button>
+    <button class="tab ${sub==='flashcards'?'active':''}" onclick="go('revisions','flashcards')">🃏 Flashcards</button>
+    <button class="tab ${sub==='chapitres'?'active':''}" onclick="go('revisions','chapitres')">✅ Chapitres</button>
+  </div>`;
+  let body='';
+  if(sub==='flashcards')body=revFlashcards();
+  else if(sub==='chapitres')body=revChapitres();
+  else body=revFiches();
+  return `<div class="section-title"><h2>📚 Révisions</h2></div>${tabs}${body}`;
+}
+function revFiches(){
+  const byS=groupBySubject(S.fiches);
+  return `
+  <div class="row" style="margin-bottom:16px">
+    <button class="btn" onclick="openFiche()">+ Nouvelle fiche</button>
+    <button class="btn ghost" data-ai-dep onclick="openFicheAI()">✨ Générer avec l'IA</button>
+  </div>
+  ${S.fiches.length? byS.map(g=>`
+    <div class="folder-head"><span class="dot" style="background:${g.subject.color}"></span><h3>${g.subject.emoji} ${esc(g.subject.name)}</h3><span class="faint">(${g.items.length})</span></div>
+    <div class="cards-grid">${g.items.map(f=>`
+      <div class="fcard" onclick="viewFiche('${f.id}')">
+        <h4>${esc(f.title)}</h4>
+        <div class="excerpt">${esc(stripMd(f.content)).slice(0,160)}</div>
+        <div class="faint" style="font-size:12px">${f.ai?'✨ IA · ':''}${esc(fmtShort(todayISO(new Date(f.createdAt))))}</div>
+      </div>`).join('')}</div>`).join('')
+    :'<div class="card"><div class="empty"><div class="big">📄</div>Aucune fiche. Crée-en une ou laisse l\u2019IA t\u2019aider !</div></div>'}`;
+}
+function revFlashcards(){
+  const byS=groupBySubject(S.decks);
+  return `
+  <div class="row" style="margin-bottom:16px">
+    <button class="btn" onclick="openDeck()">+ Nouveau paquet</button>
+    <button class="btn ghost" data-ai-dep onclick="openDeckAI()">✨ Générer avec l'IA</button>
+  </div>
+  ${S.decks.length? byS.map(g=>`
+    <div class="folder-head"><span class="dot" style="background:${g.subject.color}"></span><h3>${g.subject.emoji} ${esc(g.subject.name)}</h3></div>
+    <div class="cards-grid">${g.items.map(d=>`
+      <div class="fcard" style="cursor:default">
+        <h4>🃏 ${esc(d.title)}</h4>
+        <div class="excerpt">${d.cards.length} carte${d.cards.length>1?'s':''}</div>
+        <div class="row" style="gap:8px">
+          <button class="btn sm" onclick="studyDeck('${d.id}')">▶ Réviser</button>
+          <button class="btn sm ghost" onclick="editDeck('${d.id}')">✏️</button>
+          <button class="icon-btn" onclick="delDeck('${d.id}')">🗑</button>
+        </div>
+      </div>`).join('')}</div>`).join('')
+    :'<div class="card"><div class="empty"><div class="big">🃏</div>Crée ton premier paquet de flashcards pour mémoriser plus vite !</div></div>'}`;
+}
+function revChapitres(){
+  if(!S.subjects.length)return '<div class="card"><div class="empty"><div class="big">📚</div>Ajoute des matières dans les Paramètres pour suivre tes chapitres.</div></div>';
+  return S.subjects.map(s=>{
+    const chs=S.chapters.filter(c=>c.subjectId===s.id);
+    const done=chs.filter(c=>c.lesson==='green'||c.revised).length;
+    const pct=chs.length?Math.round(done/chs.length*100):0;
+    return `<div class="card" style="margin-bottom:16px">
+      <div class="section-title" style="margin-bottom:10px">
+        <h3 style="font-size:17px">${s.emoji} ${esc(s.name)}</h3>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="faint" style="font-size:13px">${done}/${chs.length}</span>
+          <button class="btn sm ghost" onclick="openChap('${s.id}')">+ Chapitre</button></div></div>
+      <div class="progress green" style="margin-bottom:14px"><i style="width:${pct}%"></i></div>
+      ${chs.length?chs.map(c=>`<div class="item ${c.lesson==='green'?'done':''}">
+        <div class="ttl"><b>${esc(c.name)}</b></div>
+        ${lights(c)}
+        <button class="icon-btn" onclick="delChap('${c.id}')">🗑</button></div>`).join('')
+       :'<p class="faint" style="font-size:13px">Aucun chapitre. Ajoute-en pour suivre tes révisions.</p>'}
+    </div>`;
+  }).join('');
+}
+function groupBySubject(arr){
+  const g=[];
+  S.subjects.forEach(s=>{const items=arr.filter(x=>x.subjectId===s.id);if(items.length)g.push({subject:s,items});});
+  const orphan=arr.filter(x=>!subj(x.subjectId));
+  if(orphan.length)g.push({subject:{name:'Autres',emoji:'📦',color:'#64748b'},items:orphan});
+  return g;
+}
+function stripMd(s){return String(s||'').replace(/[#*>`_-]/g,' ').replace(/\s+/g,' ').trim()}
+
+/* ---------- BREVET / BAC ---------- */
+function viewBrevet(){
+  const sub=route.sub||'programme';
+  const tabs=`<div class="tabs">
+    <button class="tab ${sub==='programme'?'active':''}" onclick="go('brevet','programme')">📋 Programme</button>
+    <button class="tab ${sub==='matieres'?'active':''}" onclick="go('brevet','matieres')">📚 Matières & chapitres</button>
+    <button class="tab ${sub==='annales'?'active':''}" onclick="go('brevet','annales')">📝 Annales & sujets</button>
+    <button class="tab ${sub==='simulation'?'active':''}" onclick="go('brevet','simulation')">⏱️ Simulation d'épreuve</button>
+  </div>`;
+  let body='';
+  if(sub==='matieres')body=brevetMatieres();
+  else if(sub==='annales')body=brevetAnnales();
+  else if(sub==='simulation')body=brevetSimulation();
+  else body=brevetProgramme();
+  return `<div class="section-title"><h2>🎓 ${esc(examLabel())}</h2></div>${tabs}${body}`;
+}
+function brevetProgramme(){
+  const ex=examProgress();
+  const days=ex.days;
+  // weekly suggested plan from weakest chapters
+  const weak=S.chapters.filter(c=>c.lesson!=='green').slice(0,8);
+  const weeks=days>0?Math.max(1,Math.ceil(days/7)):0;
+  return `
+  <div class="motive" style="margin-bottom:16px">
+    <span class="emoji">🎯</span>
+    <div><b style="font-family:Fredoka;font-size:18px">${days>0?'Plus que '+days+' jours avant le '+esc(examLabel())+' !':'C\u2019est bientôt l\u2019heure, tu es prêt·e !'}</b>
+    <div style="opacity:.9;font-size:13.5px">${ex.done}/${ex.total} chapitres maîtrisés · ${ex.pct}% du chemin parcouru</div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="section-title"><h3 style="font-size:17px">📅 Date de l'examen</h3>
+      <button class="btn sm ghost" onclick="openExamDate()">Modifier</button></div>
+    <p class="muted">Objectif fixé au <b>${esc(fmtDate(S.profile.examDate))}</b>${weeks?` · environ <b>${weeks} semaine${weeks>1?'s':''}</b> de préparation.`:''}</p>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <h3 style="font-size:17px;margin-bottom:6px">🧭 Ma méthode gagnante</h3>
+    <ol class="fiche-body" style="margin-left:4px">
+      <li><b>Chaque semaine :</b> choisis 2–3 chapitres à revoir (commence par les 🔴 et 🟠).</li>
+      <li><b>Comprendre :</b> lis ta leçon, fais une <b>fiche</b> (onglet Révisions).</li>
+      <li><b>Mémoriser :</b> crée des <b>flashcards</b> et révise-les 3 fois dans la semaine.</li>
+      <li><b>S'entraîner :</b> fais des exercices et une <b>annale</b> du chapitre.</li>
+      <li><b>Vérifier :</b> passe le chapitre en 🟢 quand tu le maîtrises.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3 style="font-size:17px;margin-bottom:10px">🔥 À réviser en priorité</h3>
+    ${weak.length?weak.map(c=>{const s=subj(c.subjectId);return `<div class="item">
+      <span class="badge-dot" style="background:${c.lesson==='orange'?'var(--amber)':'var(--red)'}"></span>
+      <div class="ttl"><b>${esc(c.name)}</b><div class="meta">${s?`<span class="subject-tag" style="background:${s.color}22;color:${s.color}">${s.emoji} ${esc(s.name)}</span>`:''}</div></div>
+      ${lights(c)}</div>`}).join('')
+     :'<div class="empty"><div class="big">🏆</div>Incroyable, tous tes chapitres sont maîtrisés !</div>'}
+  </div>`;
+}
+function brevetMatieres(){
+  if(!S.subjects.length)return '<div class="card"><div class="empty"><div class="big">📚</div>Aucune matière. Ajoute-les dans les Paramètres, ou recharge les matières par défaut.</div><div style="text-align:center"><button class="btn" onclick="reseed()">✨ Charger les matières ${esc(examLabel())}</button></div></div>';
+  return S.subjects.map(s=>{
+    const chs=S.chapters.filter(c=>c.subjectId===s.id);
+    const done=chs.filter(c=>c.lesson==='green'||c.revised).length;
+    const pct=chs.length?Math.round(done/chs.length*100):0;
+    return `<div class="card" style="margin-bottom:14px">
+      <div class="section-title" style="margin-bottom:8px"><h3 style="font-size:17px">${s.emoji} ${esc(s.name)}</h3>
+        <span class="chip" style="background:${s.color}22;color:${s.color}">${pct}%</span></div>
+      <div class="progress green" style="margin-bottom:12px"><i style="width:${pct}%"></i></div>
+      <div class="row" style="gap:8px">${chs.map(c=>`<span class="chip" style="background:${c.lesson==='green'?'var(--green-soft)':'var(--card-soft)'};color:${c.lesson==='green'?'var(--green)':'var(--muted)'};border:1px solid var(--line)">${c.lesson==='green'?'✓ ':''}${esc(c.name)}</span>`).join('')||'<span class="faint">Aucun chapitre</span>'}</div>
+    </div>`;
+  }).join('');
+}
+const ANNALES=[
+  {name:'Sujets de Brevet (tous)',url:'https://www.sujetsdebrevet.fr',desc:'Annales classées par matière et par année, avec corrigés.'},
+  {name:'Maths — APMEP',url:'https://www.apmep.fr/-Brevet-259-',desc:'Tous les sujets de maths du brevet avec corrections détaillées.'},
+  {name:'Maths — Freemaths',url:'https://freemaths.fr/dnb',desc:'Annales de maths, fiches et exercices corrigés.'},
+  {name:'Annales — L\u2019Étudiant',url:'https://www.letudiant.fr/college/brevet/annales-brevet.html',desc:'Sujets corrigés de toutes les matières du DNB.'},
+  {name:'Annales zéro — Eduscol',url:'https://eduscol.education.fr/',desc:'Sujets officiels de référence du ministère.'},
+];
+function brevetAnnales(){
+  return `
+  <div class="card" style="margin-bottom:16px">
+    <h3 style="font-size:17px;margin-bottom:6px">📝 S'entraîner sur des annales</h3>
+    <p class="muted" style="font-size:14px">Fais au moins une annale complète par matière avant le jour J. Chronomètre-toi comme en vrai avec la <b>Simulation d'épreuve</b> !</p>
+  </div>
+  <div class="cards-grid">
+    ${ANNALES.map(a=>`<div class="fcard" style="cursor:default">
+      <h4>${esc(a.name)}</h4>
+      <div class="excerpt">${esc(a.desc)}</div>
+      <a class="btn sm" href="${esc(a.url)}" target="_blank" rel="noopener" style="text-decoration:none;justify-content:center">Ouvrir le site ↗</a>
+    </div>`).join('')}
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="section-title"><h3 style="font-size:17px">✨ Sujet d'entraînement par l'IA</h3></div>
+    <p class="muted" data-ai-dep style="font-size:14px;margin-bottom:12px">Génère un mini-sujet d'exercices sur le chapitre de ton choix pour t'entraîner tout de suite.</p>
+    <p class="muted" style="font-size:14px;margin-bottom:12px" id="ai-off-note">${AI?'':'ℹ️ Le générateur IA est disponible sur la version claude.ai de l\u2019appli. En attendant, utilise les sites d\u2019annales ci-dessus.'}</p>
+    <button class="btn" data-ai-dep onclick="openTrainAI()">Créer un sujet d'entraînement</button>
+  </div>`;
+}
+function brevetSimulation(){
+  const presets=S.profile.examMode==='brevet'?[
+    {m:'Français',min:180},{m:'Mathématiques',min:120},{m:'Histoire-Géo-EMC',min:120},{m:'Sciences (PC/SVT/Techno)',min:60}
+  ]:[
+    {m:'Français',min:120},{m:'Mathématiques',min:120},{m:'Autre matière',min:120}
+  ];
+  return `
+  <div class="card" style="margin-bottom:16px">
+    <h3 style="font-size:17px;margin-bottom:6px">⏱️ Simulation d'épreuve</h3>
+    <p class="muted" style="font-size:14px">Place-toi dans les conditions du jour J : choisis une épreuve, lance le chrono, et compose comme en vrai. ${AI?'L\u2019IA peut te proposer des questions.':''}</p>
+  </div>
+  <div class="cards-grid">
+    ${presets.map(p=>`<div class="fcard" style="cursor:default">
+      <h4>${esc(p.m)}</h4>
+      <div class="excerpt">Durée officielle : <b>${p.min>=60?Math.floor(p.min/60)+'h'+(p.min%60?(p.min%60):''):p.min+' min'}</b></div>
+      <button class="btn sm" onclick="startSim('${esc(p.m)}',${p.min})">Démarrer l'épreuve ▶</button>
+    </div>`).join('')}
+  </div>`;
+}
+
+/* ---------- PROGRESSION ---------- */
+function viewProgression(){
+  const nx=nextSchoolInfo();
+  const dueNext=hwForDates(nx.dates);const pctNext=dueNext.length?Math.round(dueNext.filter(h=>h.done).length/dueNext.length*100):100;
+  const weekDates=[];for(let i=0;i<7;i++){const t=new Date();t.setDate(t.getDate()+i);weekDates.push(todayISO(t));}
+  const dueWeek=S.homework.filter(h=>weekDates.includes(h.due));const pctWeek=dueWeek.length?Math.round(dueWeek.filter(h=>h.done).length/dueWeek.length*100):100;
+  const totalMin=Object.values(S.studyLog).reduce((a,b)=>a+b,0);
+  const weekMin=weekPastKeys().reduce((a,k)=>a+(S.studyLog[k]||0),0);
+  const lvl=Math.floor(S.points/100)+1;const toNext=100-(S.points%100);
+
+  return `
+  <div class="section-title"><h2>📈 Ma progression</h2></div>
+  <div class="tiles" style="margin-bottom:18px">
+    <div class="tile"><div class="k">✅ Devoirs ${esc(nx.label)}</div><div class="v">${pctNext}%</div><div class="s">${dueNext.filter(h=>h.done).length}/${dueNext.length} terminés</div></div>
+    <div class="tile"><div class="k">📆 Devoirs de la semaine</div><div class="v">${pctWeek}%</div><div class="s">${dueWeek.filter(h=>h.done).length}/${dueWeek.length} terminés</div></div>
+    <div class="tile"><div class="k">⏱️ Temps de révision (7j)</div><div class="v">${fmtMin(weekMin)}</div><div class="s">${fmtMin(totalMin)} au total</div></div>
+    <div class="tile"><div class="k">🔥 Série de victoires</div><div class="v">${S.streak} j</div><div class="s">Reviens chaque jour !</div></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <div class="card">
+      <h3 style="font-size:17px;margin-bottom:4px">⏱️ Temps de révision (7 derniers jours)</h3>
+      <canvas id="studyChart" height="150" style="width:100%;margin-top:10px"></canvas>
+    </div>
+    <div class="card">
+      <div class="section-title"><h3 style="font-size:17px">🎮 Niveau & points</h3></div>
+      <div style="text-align:center;padding:6px 0 10px"><div style="font-size:44px">⭐</div>
+        <div style="font-family:Fredoka;font-size:26px">Niveau ${lvl}</div>
+        <div class="muted" style="font-size:13px">${S.points} points · ${toNext} pts avant le niveau ${lvl+1}</div></div>
+      <div class="progress"><i style="width:${(S.points%100)}%"></i></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 style="font-size:17px;margin-bottom:12px">📚 Progression par matière</h3>
+    ${S.subjects.length?S.subjects.map(s=>{
+      const chs=S.chapters.filter(c=>c.subjectId===s.id);const done=chs.filter(c=>c.lesson==='green'||c.revised).length;
+      const pct=chs.length?Math.round(done/chs.length*100):0;
+      return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px">
+        <span>${s.emoji} ${esc(s.name)}</span><span class="faint">${done}/${chs.length}</span></div>
+        <div class="progress green"><i style="width:${pct}%;background:linear-gradient(90deg,${s.color},${s.color}bb)"></i></div></div>`;
+    }).join(''):'<p class="faint">Ajoute des matières pour voir ta progression.</p>'}
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:16px">
+    <div class="card">
+      <div class="section-title"><h3 style="font-size:17px">🎯 Mes objectifs</h3><button class="btn sm ghost" onclick="openGoal()">+ Objectif</button></div>
+      ${S.goals.length?S.goals.map(g=>{const pct=g.target?Math.min(100,Math.round(g.progress/g.target*100)):0;
+        return `<div class="goal ${g.done?'done':''}" style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <b style="font-size:14.5px">${g.done?'🏆 ':''}${esc(g.text)}</b>
+            <button class="icon-btn" onclick="delGoal('${g.id}')">🗑</button></div>
+          <div class="progress green" style="margin:8px 0"><i style="width:${pct}%"></i></div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="faint" style="font-size:13px">${g.progress}/${g.target}</span>
+            ${g.done?'<span class="chip" style="background:var(--green-soft);color:var(--green)">Atteint !</span>':
+             `<span><button class="btn sm ghost" onclick="goalStep('${g.id}',-1)">−</button>
+              <button class="btn sm" onclick="goalStep('${g.id}',1)">+1</button></span>`}
+          </div></div>`}).join('')
+        :'<div class="empty"><div class="big">🎯</div>Fixe-toi un objectif, par ex. « Réviser 5h cette semaine ».</div>'}
+    </div>
+    <div class="card">
+      <div class="section-title"><h3 style="font-size:17px">🎁 Récompenses</h3><button class="btn sm ghost" onclick="openReward()">+ Récompense</button></div>
+      <p class="faint" style="font-size:12.5px;margin:-6px 0 10px">Échange tes points durement gagnés contre des petits plaisirs !</p>
+      ${S.rewards.map(r=>`<div class="reward ${r.claimed?'claimed':''}" style="margin-bottom:9px">
+        <span style="font-size:22px">🎁</span>
+        <div style="flex:1"><b style="font-size:14px">${esc(r.text)}</b><div class="faint" style="font-size:12.5px">${r.cost} points</div></div>
+        ${r.claimed?'<span class="chip" style="background:var(--green-soft);color:var(--green)">Obtenue ✓</span>':
+          `<button class="btn sm ${S.points>=r.cost?'':'ghost'}" ${S.points<r.cost?'disabled style=opacity:.5':''} onclick="claimReward('${r.id}')">Échanger</button>`}
+        <button class="icon-btn" onclick="delReward('${r.id}')">🗑</button></div>`).join('')}
+    </div>
+  </div>`;
+}
+function fmtMin(m){if(!m)return '0 min';const h=Math.floor(m/60),mm=m%60;return h?`${h}h${mm?String(mm).padStart(2,'0'):''}`:`${mm} min`}
+function weekPastKeys(){const a=[];for(let i=6;i>=0;i--){const t=new Date();t.setDate(t.getDate()-i);a.push(todayISO(t))}return a}
+function drawStudyChart(){
+  const c=document.getElementById('studyChart');if(!c)return;
+  const keys=weekPastKeys();const vals=keys.map(k=>S.studyLog[k]||0);const max=Math.max(30,...vals);
+  const dpr=window.devicePixelRatio||1;const W=c.clientWidth,H=150;c.width=W*dpr;c.height=H*dpr;
+  const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,W,H);
+  const n=7,gap=14,bw=(W-gap*(n-1))/n;
+  const css=getComputedStyle(document.documentElement);
+  const p1=css.getPropertyValue('--primary').trim()||'#6366f1';
+  const muted=css.getPropertyValue('--muted').trim()||'#888';
+  vals.forEach((v,i)=>{
+    const bh=Math.max(3,(v/max)*(H-34));const xx=i*(bw+gap);const yy=H-24-bh;
+    const grad=x.createLinearGradient(0,yy,0,H-24);grad.addColorStop(0,p1);grad.addColorStop(1,'#a78bfa');
+    x.fillStyle=grad;roundRect(x,xx,yy,bw,bh,6);x.fill();
+    x.fillStyle=muted;x.font='11px Nunito';x.textAlign='center';
+    x.fillText(['L','M','M','J','V','S','D'][(parseD(keys[i]).getDay()+6)%7],xx+bw/2,H-8);
+    if(v)x.fillText(v+'',xx+bw/2,yy-4);
+  });
+}
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+
+/* ---------- PARAMETRES ---------- */
+function viewParametres(){
+  return `
+  <div class="section-title"><h2>⚙️ Paramètres</h2></div>
+  <div class="card" style="margin-bottom:16px">
+    <h3 style="font-size:17px;margin-bottom:12px">👤 Mon profil</h3>
+    <label class="fld"><span>Prénom</span><input class="input" id="set-name" value="${esc(S.profile.name)}"></label>
+    <label class="fld"><span>Mon objectif</span>
+      <select class="input" id="set-mode">
+        <option value="brevet" ${S.profile.examMode==='brevet'?'selected':''}>🎓 Brevet (3e)</option>
+        <option value="bac" ${S.profile.examMode==='bac'?'selected':''}>📘 Bac — Seconde</option>
+      </select></label>
+    <label class="fld"><span>Date de l'examen</span><input type="date" class="input" id="set-date" value="${esc(S.profile.examDate)}"></label>
+    <button class="btn" onclick="saveProfile()">💾 Enregistrer</button>
+    <p class="faint" style="font-size:12.5px;margin-top:10px">Astuce : l'an prochain, passe simplement sur « Bac — Seconde » pour adapter l'appli. 😉</p>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="section-title"><h3 style="font-size:17px">📚 Mes matières</h3><button class="btn sm" onclick="openSubject()">+ Matière</button></div>
+    ${S.subjects.length?S.subjects.map(s=>`<div class="item">
+      <span class="badge-dot" style="background:${s.color};width:16px;height:16px"></span>
+      <div class="ttl"><b>${esc(s.emoji)} ${esc(s.name)}</b><div class="meta">${S.chapters.filter(c=>c.subjectId===s.id).length} chapitre(s)</div></div>
+      <button class="btn sm ghost" onclick="openSubject('${s.id}')">✏️</button>
+      <button class="icon-btn" onclick="delSubject('${s.id}')">🗑</button></div>`).join('')
+     :`<div class="empty"><div class="big">📚</div>Aucune matière.</div><div style="text-align:center"><button class="btn" onclick="reseed()">✨ Charger les matières ${esc(examLabel())}</button></div>`}
+  </div>
+
+  <div class="card">
+    <h3 style="font-size:17px;margin-bottom:12px">💾 Mes données</h3>
+    <p class="muted" style="font-size:13.5px;margin-bottom:12px">Tes données sont enregistrées dans ce navigateur, sur cet appareil. Sauvegarde-les pour ne rien perdre.</p>
+    <div class="row">
+      <button class="btn ghost" onclick="exportData()">📋 Copier ma sauvegarde</button>
+      <button class="btn ghost" onclick="openImport()">📥 Importer</button>
+      <button class="btn danger" onclick="resetAll()">🗑 Tout effacer</button>
+    </div>
+  </div>`;
+}
+function saveProfile(){
+  S.profile.name=document.getElementById('set-name').value.trim()||S.profile.name;
+  S.profile.examMode=document.getElementById('set-mode').value;
+  S.profile.examDate=document.getElementById('set-date').value||S.profile.examDate;
+  save();render();toast('Profil enregistré ✓');
+}
+function reseed(){seedFromTemplate(S.profile.examMode==='brevet'?defaultBrevetSeed():defaultSecondeSeed());save();render();toast('Matières chargées ✨');}
+
+/* ============================= MODALS ============================= */
+function modal(html,wide){document.getElementById('modal-root').innerHTML=
+  `<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal ${wide?'wide':''}">${html}</div></div>`;}
+function closeModal(){document.getElementById('modal-root').innerHTML='';}
+function subjectOptions(sel){return S.subjects.map(s=>`<option value="${s.id}" ${sel===s.id?'selected':''}>${esc(s.emoji)} ${esc(s.name)}</option>`).join('')}
+
+/* Homework */
+function openHw(){
+  if(!S.subjects.length){toast('Ajoute d\u2019abord une matière ⚙️');go('parametres');return;}
+  modal(`<h3>📝 Nouveau devoir</h3>
+    <label class="fld"><span>Que dois-tu faire ?</span><input class="input" id="hw-title" placeholder="Ex : Exercices 4 à 7 p.52"></label>
+    <label class="fld"><span>Matière</span><select class="input" id="hw-subj">${subjectOptions()}</select></label>
+    <label class="fld"><span>À rendre le</span><input type="date" class="input" id="hw-due" value="${nextSchoolInfo().dates[0]}"></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="addHw()">Ajouter</button></div>`);
+  setTimeout(()=>document.getElementById('hw-title').focus(),50);
+}
+function addHw(){
+  const t=document.getElementById('hw-title').value.trim();if(!t){toast('Écris le devoir ✏️');return;}
+  S.homework.push({id:uid(),title:t,subjectId:document.getElementById('hw-subj').value,due:document.getElementById('hw-due').value||todayISO(),done:false,createdAt:Date.now()});
+  save();closeModal();render();toast('Devoir ajouté ✓');
+}
+
+/* Exams */
+function openExam(){
+  modal(`<h3>🗓️ Nouveau contrôle</h3>
+    <label class="fld"><span>Intitulé</span><input class="input" id="ex-title" placeholder="Ex : Contrôle sur les fonctions"></label>
+    <label class="fld"><span>Matière</span><select class="input" id="ex-subj">${subjectOptions()}</select></label>
+    <label class="fld"><span>Date</span><input type="date" class="input" id="ex-date" value="${todayISO()}"></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="addExam()">Ajouter</button></div>`);
+}
+function addExam(){const t=document.getElementById('ex-title').value.trim();if(!t){toast('Donne un titre');return;}
+  S.exams.push({id:uid(),title:t,subjectId:document.getElementById('ex-subj').value,date:document.getElementById('ex-date').value||todayISO()});
+  save();closeModal();render();toast('Contrôle ajouté ✓');}
+function delExam(id){S.exams=S.exams.filter(e=>e.id!==id);save();render();}
+
+/* Revision plan */
+function openRevPlan(){
+  if(!S.subjects.length){toast('Ajoute d\u2019abord une matière ⚙️');return;}
+  modal(`<h3>📚 Révision prévue</h3>
+    <label class="fld"><span>Quoi réviser ?</span><input class="input" id="rv-ch" placeholder="Ex : Théorème de Pythagore"></label>
+    <label class="fld"><span>Matière</span><select class="input" id="rv-subj">${subjectOptions()}</select></label>
+    <label class="fld"><span>Quand ?</span><input type="date" class="input" id="rv-date" value="${todayISO()}"></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="addRev()">Planifier</button></div>`);
+}
+function addRev(){const t=document.getElementById('rv-ch').value.trim();if(!t){toast('Indique le chapitre');return;}
+  S.revisions.push({id:uid(),chapter:t,subjectId:document.getElementById('rv-subj').value,date:document.getElementById('rv-date').value||todayISO()});
+  save();closeModal();render();toast('Révision planifiée ✓');}
+function delRev(id){S.revisions=S.revisions.filter(r=>r.id!==id);save();render();}
+
+/* Sessions (planning) */
+function openSess(day){
+  if(!S.subjects.length){toast('Ajoute d\u2019abord une matière ⚙️');return;}
+  modal(`<h3>📅 Séance de travail</h3>
+    <label class="fld"><span>Matière</span><select class="input" id="ss-subj">${subjectOptions()}</select></label>
+    <label class="fld"><span>Sujet (optionnel)</span><input class="input" id="ss-title" placeholder="Ex : Fiches + exercices"></label>
+    <label class="fld"><span>Jour</span><select class="input" id="ss-day">${DAYS.map((d,i)=>`<option value="${i}" ${day===i?'selected':''}>${d}</option>`).join('')}</select></label>
+    <div class="row"><label class="fld" style="flex:1"><span>Heure</span><input type="time" class="input" id="ss-time" value="17:00"></label>
+    <label class="fld" style="flex:1"><span>Durée (min)</span><input type="number" class="input" id="ss-dur" value="30" min="5" step="5"></label></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="addSess()">Ajouter</button></div>`);
+}
+function addSess(){
+  S.sessions.push({id:uid(),subjectId:document.getElementById('ss-subj').value,title:document.getElementById('ss-title').value.trim(),
+    day:+document.getElementById('ss-day').value,time:document.getElementById('ss-time').value,dur:+document.getElementById('ss-dur').value||0});
+  save();closeModal();render();toast('Séance planifiée ✓');
+}
+
+/* Subjects */
+function openSubject(id){
+  const s=id?subj(id):null;
+  const em=s?s.emoji:'📘';const col=s?s.color:COLORS[S.subjects.length%COLORS.length];
+  modal(`<h3>${s?'✏️ Modifier':'📚 Nouvelle'} matière</h3>
+    <label class="fld"><span>Nom</span><input class="input" id="sj-name" value="${esc(s?s.name:'')}" placeholder="Ex : Mathématiques"></label>
+    <div class="row"><label class="fld" style="flex:1"><span>Emoji</span><input class="input" id="sj-emoji" value="${esc(em)}" maxlength="2"></label></div>
+    <label class="fld"><span>Couleur</span></label>
+    <div class="row" id="sj-colors" style="gap:8px;margin-bottom:14px">
+      ${COLORS.map(c=>`<button type="button" class="pickcol" data-c="${c}" style="width:30px;height:30px;border-radius:9px;background:${c};${c===col?'outline:3px solid var(--ink);outline-offset:2px':''}" onclick="pickCol(this)"></button>`).join('')}
+    </div>
+    <input type="hidden" id="sj-col" value="${col}">
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="saveSubject('${id||''}')">Enregistrer</button></div>`);
+}
+function pickCol(el){document.getElementById('sj-col').value=el.dataset.c;
+  document.querySelectorAll('.pickcol').forEach(b=>b.style.outline='none');el.style.outline='3px solid var(--ink)';el.style.outlineOffset='2px';}
+function saveSubject(id){
+  const name=document.getElementById('sj-name').value.trim();if(!name){toast('Donne un nom');return;}
+  const emoji=document.getElementById('sj-emoji').value.trim()||'📘';const color=document.getElementById('sj-col').value;
+  if(id){const s=subj(id);Object.assign(s,{name,emoji,color});}
+  else S.subjects.push({id:uid(),name,emoji,color});
+  save();closeModal();render();toast('Matière enregistrée ✓');
+}
+function delSubject(id){
+  if(!confirmBox('Supprimer cette matière et ses chapitres ?'))return;
+  S.subjects=S.subjects.filter(s=>s.id!==id);S.chapters=S.chapters.filter(c=>c.subjectId!==id);
+  save();render();
+}
+
+/* Chapters */
+function openChap(sid){
+  modal(`<h3>✅ Nouveau chapitre</h3>
+    <label class="fld"><span>Nom du chapitre</span><input class="input" id="ch-name" placeholder="Ex : Les fractions"></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="addChap('${sid}')">Ajouter</button></div>`);
+  setTimeout(()=>document.getElementById('ch-name').focus(),50);
+}
+function addChap(sid){const n=document.getElementById('ch-name').value.trim();if(!n){toast('Nom ?');return;}
+  S.chapters.push({id:uid(),subjectId:sid,name:n,revised:false,lesson:null});save();closeModal();render();}
+function delChap(id){S.chapters=S.chapters.filter(c=>c.id!==id);save();render();}
+
+/* Fiches */
+function openFiche(id){
+  const f=id?S.fiches.find(x=>x.id===id):null;
+  modal(`<div class="modal-head"><h3>📄 ${f?'Modifier la fiche':'Nouvelle fiche'}</h3></div>
+    <label class="fld"><span>Titre</span><input class="input" id="fc-title" value="${esc(f?f.title:'')}" placeholder="Ex : Le théorème de Pythagore"></label>
+    <label class="fld"><span>Matière</span><select class="input" id="fc-subj">${subjectOptions(f?f.subjectId:null)}</select></label>
+    <label class="fld"><span>Contenu <span class="faint">(tu peux utiliser des titres #, des listes -, du **gras**)</span></span>
+      <textarea class="input" id="fc-content" style="min-height:220px" placeholder="À retenir :&#10;- Point clé 1&#10;- Point clé 2&#10;&#10;Définition : ...">${esc(f?f.content:'')}</textarea></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="saveFiche('${id||''}')">💾 Enregistrer</button></div>`,true);
+}
+function saveFiche(id){
+  const title=document.getElementById('fc-title').value.trim();if(!title){toast('Donne un titre');return;}
+  const content=document.getElementById('fc-content').value;const subjectId=document.getElementById('fc-subj').value;
+  if(id){const f=S.fiches.find(x=>x.id===id);Object.assign(f,{title,content,subjectId});}
+  else{S.fiches.push({id:uid(),title,content,subjectId,createdAt:Date.now()});addPoints(10);registerWin();confetti(.4);}
+  save();closeModal();render();toast('Fiche enregistrée ✓');
+}
+function viewFiche(id){
+  const f=S.fiches.find(x=>x.id===id);if(!f)return;const s=subj(f.subjectId);
+  modal(`<div class="modal-head"><h3>${s?esc(s.emoji)+' ':''}${esc(f.title)}</h3>
+    <div><button class="btn sm ghost" onclick="openFiche('${f.id}')">✏️</button>
+    <button class="icon-btn" onclick="delFiche('${f.id}')">🗑</button></div></div>
+    ${s?`<div class="subject-tag" style="background:${s.color}22;color:${s.color};margin-bottom:14px">${s.emoji} ${esc(s.name)}</div>`:''}
+    <div class="fiche-body">${mdSafe(f.content)}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn" onclick="closeModal()">Fermer</button></div>`,true);
+}
+function delFiche(id){if(!confirmBox('Supprimer cette fiche ?'))return;S.fiches=S.fiches.filter(f=>f.id!==id);save();closeModal();render();}
+
+function openFicheAI(){
+  modal(`<h3>✨ Générer une fiche avec l'IA</h3>
+    <div class="ai-box" style="margin-bottom:14px">🤖 Décris le chapitre : l'IA rédige une fiche de révision claire que tu pourras modifier et enregistrer.</div>
+    <label class="fld"><span>Sujet / chapitre</span><input class="input" id="fai-topic" placeholder="Ex : Le théorème de Thalès en 3e"></label>
+    <label class="fld"><span>Matière</span><select class="input" id="fai-subj">${subjectOptions()}</select></label>
+    <div id="fai-status"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" id="fai-go" onclick="genFiche()">✨ Générer</button></div>`);
+}
+async function genFiche(){
+  const topic=document.getElementById('fai-topic').value.trim();if(!topic){toast('Écris un sujet');return;}
+  const subjId=document.getElementById('fai-subj').value;
+  const btn=document.getElementById('fai-go');btn.disabled=true;btn.textContent='⏳ Rédaction...';
+  const st=document.getElementById('fai-status');st.innerHTML='<p class="muted" style="font-size:13px">L\u2019IA réfléchit...</p>';
+  try{
+    const prompt=`Tu es un professeur. Rédige une FICHE DE RÉVISION synthétique, claire et structurée pour un élève de ${S.profile.examMode==='brevet'?'3e (brevet)':'seconde'} sur : "${topic}".
+Utilise du Markdown simple : titres avec #, ## ; listes avec - ; **gras** pour les mots importants.
+Inclus : définition(s) clés, points essentiels à retenir, formules/méthodes si pertinent, un exemple, et 2-3 pièges à éviter. Sois concis (fiche d'une page). Réponds uniquement avec la fiche.`;
+    const res=await AI(prompt,{modelTier:'default'});
+    const content=(res&&res.text)||'';
+    if(!content.trim())throw new Error('vide');
+    S.fiches.push({id:uid(),title:topic,content,subjectId:subjId,createdAt:Date.now(),ai:true});
+    addPoints(10);registerWin();save();closeModal();render();confetti(.5);toast('Fiche générée ✨ +10 pts');
+  }catch(e){
+    btn.disabled=false;btn.textContent='✨ Générer';
+    st.innerHTML='<p style="color:var(--red);font-size:13px">Oups, la génération a échoué. Réessaie, ou écris ta fiche à la main.</p>';
+  }
+}
+
+/* Decks / flashcards */
+function openDeck(id){
+  const d=id?S.decks.find(x=>x.id===id):null;
+  modal(`<h3>🃏 ${d?'Modifier le paquet':'Nouveau paquet'}</h3>
+    <label class="fld"><span>Nom du paquet</span><input class="input" id="dk-title" value="${esc(d?d.title:'')}" placeholder="Ex : Dates d'Histoire"></label>
+    <label class="fld"><span>Matière</span><select class="input" id="dk-subj">${subjectOptions(d?d.subjectId:null)}</select></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="saveDeck('${id||''}')">Créer & ajouter des cartes</button></div>`);
+}
+function saveDeck(id){
+  const title=document.getElementById('dk-title').value.trim();if(!title){toast('Donne un nom');return;}
+  const subjectId=document.getElementById('dk-subj').value;
+  if(id){const d=S.decks.find(x=>x.id===id);Object.assign(d,{title,subjectId});save();editDeck(id);}
+  else{const nid=uid();S.decks.push({id:nid,title,subjectId,cards:[],createdAt:Date.now()});save();render();editDeck(nid);}
+}
+function editDeck(id){
+  const d=S.decks.find(x=>x.id===id);if(!d)return;
+  modal(`<div class="modal-head"><h3>🃏 ${esc(d.title)}</h3><button class="btn sm ${AI?'ghost':''}" data-ai-dep onclick="deckAIAdd('${id}')">✨ IA</button></div>
+    <div id="cards-list">${d.cards.map((c,i)=>cardRow(id,i,c)).join('')||'<p class="faint" style="font-size:13px">Aucune carte pour l\u2019instant.</p>'}</div>
+    <div class="card" style="background:var(--card-soft);margin-top:12px">
+      <label class="fld"><span>Question / recto</span><input class="input" id="nc-q" placeholder="Ex : Date de la 1re Guerre mondiale ?"></label>
+      <label class="fld" style="margin-bottom:8px"><span>Réponse / verso</span><input class="input" id="nc-a" placeholder="1914 - 1918"></label>
+      <button class="btn sm" onclick="addCard('${id}')">+ Ajouter la carte</button>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:16px">
+      <button class="btn green" onclick="studyDeck('${id}')" ${d.cards.length?'':'disabled style=opacity:.5'}>▶ Réviser</button>
+      <button class="btn ghost" onclick="closeModal()">Fermer</button></div>`,true);
+}
+function cardRow(did,i,c){return `<div class="item"><div class="ttl"><b>${esc(c.q)}</b><div class="meta">${esc(c.a)}</div></div>
+  <button class="icon-btn" onclick="delCard('${did}',${i})">🗑</button></div>`}
+function addCard(id){
+  const q=document.getElementById('nc-q').value.trim(),a=document.getElementById('nc-a').value.trim();
+  if(!q||!a){toast('Remplis question ET réponse');return;}
+  const d=S.decks.find(x=>x.id===id);d.cards.push({q,a});save();editDeck(id);
+}
+function delCard(id,i){const d=S.decks.find(x=>x.id===id);d.cards.splice(i,1);save();editDeck(id);}
+function delDeck(id){if(!confirmBox('Supprimer ce paquet ?'))return;S.decks=S.decks.filter(d=>d.id!==id);save();render();}
+
+/* flashcard study mode */
+let study={deck:null,i:0,flip:false};
+function studyDeck(id){
+  const d=S.decks.find(x=>x.id===id);if(!d||!d.cards.length){toast('Ajoute des cartes d\u2019abord');return;}
+  study={deck:d,i:0,flip:false};renderStudy();
+}
+function renderStudy(){
+  const d=study.deck;const c=d.cards[study.i];
+  modal(`<div class="modal-head"><h3>🃏 ${esc(d.title)}</h3><span class="faint">${study.i+1} / ${d.cards.length}</span></div>
+    <div class="flash"><div class="flash-inner ${study.flip?'flip':''}" onclick="flipCard()">
+      <div class="flash-face front"><span class="lbl">Question</span>${esc(c.q)}</div>
+      <div class="flash-face back"><span class="lbl">Réponse</span>${esc(c.a)}</div>
+    </div></div>
+    <p class="faint" style="text-align:center;font-size:13px;margin:14px 0 4px">Clique la carte pour la retourner</p>
+    <div class="row" style="justify-content:center;gap:10px;margin-top:6px">
+      <button class="btn ghost" onclick="navCard(-1)">← Précédent</button>
+      ${study.i<d.cards.length-1?`<button class="btn" onclick="navCard(1)">Suivant →</button>`
+        :`<button class="btn green" onclick="finishStudy()">✓ Terminer</button>`}
+    </div>
+    <div style="text-align:center;margin-top:12px"><button class="btn sm ghost" onclick="closeModal()">Quitter</button></div>`);
+}
+function flipCard(){study.flip=!study.flip;renderStudy();}
+function navCard(dir){study.i=Math.max(0,Math.min(study.deck.cards.length-1,study.i+dir));study.flip=false;renderStudy();}
+function finishStudy(){closeModal();addPoints(5);registerWin();confetti(.5);toast('Révision terminée ! +5 pts 🎉');render();}
+
+function openDeckAI(){
+  modal(`<h3>✨ Flashcards par l'IA</h3>
+    <div class="ai-box" style="margin-bottom:14px">🤖 L'IA crée automatiquement un paquet de flashcards (question/réponse) sur ton sujet.</div>
+    <label class="fld"><span>Sujet / chapitre</span><input class="input" id="dai-topic" placeholder="Ex : Vocabulaire anglais - la maison"></label>
+    <label class="fld"><span>Matière</span><select class="input" id="dai-subj">${subjectOptions()}</select></label>
+    <label class="fld"><span>Nombre de cartes</span><input type="number" class="input" id="dai-n" value="10" min="4" max="20"></label>
+    <div id="dai-status"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" id="dai-go" onclick="genDeck()">✨ Générer</button></div>`);
+}
+async function genDeck(did){
+  const topic=document.getElementById('dai-topic').value.trim();if(!topic){toast('Écris un sujet');return;}
+  const n=Math.min(20,Math.max(4,+document.getElementById('dai-n').value||10));
+  const subjId=document.getElementById('dai-subj').value;
+  const btn=document.getElementById('dai-go');btn.disabled=true;btn.textContent='⏳ Création...';
+  const st=document.getElementById('dai-status');st.innerHTML='<p class="muted" style="font-size:13px">L\u2019IA prépare tes cartes...</p>';
+  try{
+    const prompt=`Crée ${n} flashcards de révision pour un élève de ${S.profile.examMode==='brevet'?'3e (brevet)':'seconde'} sur le sujet : "${topic}".
+Chaque carte : une question courte (recto) et une réponse concise (verso). Réponds UNIQUEMENT en JSON : un tableau d'objets {"q":"...","a":"..."}. Pas de texte autour.`;
+    const data=await AI.json(prompt,{modelTier:'default'});
+    const cards=(Array.isArray(data)?data:(data&&data.cards)||[]).filter(c=>c&&c.q&&c.a).map(c=>({q:String(c.q),a:String(c.a)}));
+    if(!cards.length)throw new Error('vide');
+    S.decks.push({id:uid(),title:topic,subjectId:subjId,cards,createdAt:Date.now(),ai:true});
+    addPoints(10);registerWin();save();closeModal();render();confetti(.5);toast(cards.length+' cartes générées ✨');
+  }catch(e){
+    btn.disabled=false;btn.textContent='✨ Générer';
+    st.innerHTML='<p style="color:var(--red);font-size:13px">Échec de la génération. Réessaie ou ajoute les cartes à la main.</p>';
+  }
+}
+async function deckAIAdd(id){
+  const topic=prompt&&null; // avoid native prompt (blocked)
+  openDeckAI();
+  // pre-fill not trivial; user will type topic. After gen, it creates a new deck.
+}
+
+/* Train AI (annales) */
+function openTrainAI(){
+  modal(`<h3>✨ Sujet d'entraînement</h3>
+    <div class="ai-box" style="margin-bottom:14px">🤖 L'IA te propose des exercices type examen. Essaie de les faire, puis demande la correction !</div>
+    <label class="fld"><span>Chapitre / thème</span><input class="input" id="tr-topic" placeholder="Ex : Pythagore et Thalès"></label>
+    <label class="fld"><span>Matière</span><select class="input" id="tr-subj">${subjectOptions()}</select></label>
+    <div id="tr-out" class="fiche-body" style="max-height:40vh;overflow:auto"></div>
+    <div id="tr-status"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" onclick="closeModal()">Fermer</button>
+    <button class="btn" id="tr-go" onclick="genTrain()">✨ Générer le sujet</button></div>`,true);
+}
+async function genTrain(withCorr){
+  const topic=document.getElementById('tr-topic').value.trim();if(!topic){toast('Indique un thème');return;}
+  const btn=document.getElementById('tr-go');btn.disabled=true;btn.textContent='⏳...';
+  const st=document.getElementById('tr-status');st.innerHTML='<p class="muted" style="font-size:13px">Préparation du sujet...</p>';
+  try{
+    const prompt=`Crée un petit sujet d'entraînement type ${S.profile.examMode==='brevet'?'brevet (3e)':'seconde'} sur "${topic}".
+Donne 3 à 4 exercices progressifs avec les points. Utilise du Markdown (## Exercice 1, listes). N'inclus PAS la correction (elle sera demandée ensuite). Termine par "---" puis "## Correction" avec les réponses détaillées.`;
+    const res=await AI(prompt,{modelTier:'default'});
+    document.getElementById('tr-out').innerHTML=mdSafe((res&&res.text)||'');
+    st.innerHTML='';btn.disabled=false;btn.textContent='🔄 Autre sujet';
+    addPoints(5);registerWin();save();renderSidebar();
+  }catch(e){btn.disabled=false;btn.textContent='✨ Générer le sujet';st.innerHTML='<p style="color:var(--red);font-size:13px">Échec. Réessaie.</p>';}
+}
+
+/* Simulation */
+let sim={t:null,left:0,subject:'',total:0};
+function startSim(subject,min){
+  sim={subject,total:min*60,left:min*60,t:null};
+  renderSim();
+  sim.t=setInterval(()=>{sim.left--;if(sim.left<=0){clearInterval(sim.t);sim.left=0;}updateSimClock();if(sim.left<=0)simDone();},1000);
+}
+function renderSim(){
+  modal(`<div class="modal-head"><h3>⏱️ Épreuve : ${esc(sim.subject)}</h3></div>
+    <div class="timer-ring" id="sim-clock">${clock(sim.left)}</div>
+    <div class="progress" style="margin:12px 0 18px"><i id="sim-bar" style="width:100%"></i></div>
+    <div class="ai-box" style="margin-bottom:14px">📝 Compose dans les conditions réelles : installe-toi au calme, pose une annale devant toi (onglet « Annales »)${AI?', ou génère un sujet IA ci-dessous':''}, et respecte le temps imparti. Bon courage !</div>
+    ${AI?`<div id="sim-subject" class="fiche-body" style="max-height:30vh;overflow:auto;margin-bottom:10px"></div>
+      <button class="btn ghost" id="sim-gen" data-ai-dep onclick="genSimSubject()">✨ Me donner un sujet</button>`:''}
+    <div class="row" style="justify-content:space-between;margin-top:16px">
+      <button class="btn danger" onclick="stopSim()">Arrêter</button>
+      <button class="btn green" onclick="stopSim(true)">J'ai terminé ✓</button></div>`,true);
+}
+function clock(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
+function updateSimClock(){const c=document.getElementById('sim-clock');if(c)c.textContent=clock(sim.left);
+  const b=document.getElementById('sim-bar');if(b)b.style.width=(sim.left/sim.total*100)+'%';}
+function simDone(){confetti();toast('Temps écoulé ! Bravo d\u2019être allé·e au bout 💪');}
+function stopSim(done){if(sim.t)clearInterval(sim.t);
+  if(done){const spent=Math.round((sim.total-sim.left)/60);logStudy(spent);addPoints(20);registerWin();confetti();toast('Épreuve terminée ! +20 pts 🎓');}
+  closeModal();render();}
+async function genSimSubject(){
+  const btn=document.getElementById('sim-gen');btn.disabled=true;btn.textContent='⏳...';
+  try{const prompt=`Donne un sujet d'épreuve type ${S.profile.examMode==='brevet'?'brevet':'seconde'} de ${sim.subject}, avec plusieurs exercices/questions et le barème, en Markdown. Pas de correction.`;
+    const res=await AI(prompt,{modelTier:'default'});document.getElementById('sim-subject').innerHTML=mdSafe((res&&res.text)||'');btn.textContent='🔄 Autre sujet';btn.disabled=false;
+  }catch(e){btn.disabled=false;btn.textContent='✨ Me donner un sujet';}
+}
+
+/* Focus timer ("commencer à travailler") */
+let focus={t:null,left:0,total:0,subject:'',running:false};
+function openFocus(){
+  const opts=S.subjects.length?`<label class="fld"><span>Sur quoi tu travailles ?</span><select class="input" id="fo-subj"><option value="">Travail libre</option>${subjectOptions()}</select></label>`:'';
+  modal(`<h3>▶ Séance de travail</h3>
+    <p class="muted" style="font-size:14px;margin-bottom:14px">Concentre-toi à fond pendant un temps donné. Pas de distractions ! 🎯</p>
+    ${opts}
+    <label class="fld"><span>Durée</span>
+      <select class="input" id="fo-dur"><option value="15">15 minutes</option><option value="25" selected>25 minutes (Pomodoro)</option><option value="45">45 minutes</option><option value="60">1 heure</option></select></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn green" onclick="startFocus()">▶ Démarrer</button></div>`);
+}
+function startFocus(){
+  const dur=+document.getElementById('fo-dur').value;
+  const sj=S.subjects.length?document.getElementById('fo-subj').value:'';
+  focus={total:dur*60,left:dur*60,subject:sj,running:true,t:null};
+  renderFocus();
+  focus.t=setInterval(()=>{if(!focus.running)return;focus.left--;updateFocusClock();if(focus.left<=0){focusComplete();}},1000);
+}
+function renderFocus(){
+  const s=focus.subject?subj(focus.subject):null;
+  modal(`<div class="modal-head"><h3>🎯 Concentration${s?' · '+esc(s.emoji)+' '+esc(s.name):''}</h3></div>
+    <div class="timer-ring" id="fo-clock">${clock(focus.left)}</div>
+    <div class="progress green" style="margin:14px 0 20px"><i id="fo-bar" style="width:0%"></i></div>
+    <div class="row" style="justify-content:center;gap:10px">
+      <button class="btn ghost" id="fo-pause" onclick="toggleFocus()">${focus.running?'⏸ Pause':'▶ Reprendre'}</button>
+      <button class="btn green" onclick="endFocus(true)">J'ai fini ✓</button>
+      <button class="btn danger" onclick="endFocus(false)">Arrêter</button>
+    </div>
+    <p class="faint" style="text-align:center;font-size:13px;margin-top:14px">Tu gagnes des points pour chaque minute de concentration ⭐</p>`);
+}
+function updateFocusClock(){const c=document.getElementById('fo-clock');if(c)c.textContent=clock(focus.left);
+  const b=document.getElementById('fo-bar');if(b)b.style.width=((focus.total-focus.left)/focus.total*100)+'%';}
+function toggleFocus(){focus.running=!focus.running;const b=document.getElementById('fo-pause');if(b)b.textContent=focus.running?'⏸ Pause':'▶ Reprendre';}
+function focusComplete(){clearInterval(focus.t);const mins=Math.round(focus.total/60);logStudy(mins);addPoints(mins);registerWin();closeModal();render();confetti();toast('Séance terminée ! +'+mins+' pts ⭐ Bravo !');}
+function endFocus(done){
+  clearInterval(focus.t);const spent=Math.round((focus.total-focus.left)/60);
+  if(spent>0){logStudy(spent);addPoints(spent);registerWin();}
+  closeModal();render();
+  if(done&&spent>0){confetti();toast('Bien joué ! +'+spent+' pts pour '+spent+' min ⭐');}
+}
+function logStudy(min){if(min<=0)return;const k=todayISO();S.studyLog[k]=(S.studyLog[k]||0)+min;save();}
+
+/* Goals & rewards */
+function openGoal(){
+  modal(`<h3>🎯 Nouvel objectif</h3>
+    <label class="fld"><span>Ton objectif</span><input class="input" id="gl-text" placeholder="Ex : Terminer toutes les fiches de maths"></label>
+    <label class="fld"><span>Nombre d'étapes à atteindre</span><input type="number" class="input" id="gl-target" value="5" min="1"></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="addGoal()">Ajouter</button></div>`);
+}
+function addGoal(){const t=document.getElementById('gl-text').value.trim();if(!t){toast('Décris ton objectif');return;}
+  S.goals.push({id:uid(),text:t,target:+document.getElementById('gl-target').value||1,progress:0,done:false});save();closeModal();render();}
+function goalStep(id,d){const g=S.goals.find(x=>x.id===id);g.progress=Math.max(0,Math.min(g.target,g.progress+d));
+  if(g.progress>=g.target&&!g.done){g.done=true;addPoints(30);registerWin();confetti();toast('Objectif atteint ! +30 pts 🏆');}
+  else if(g.progress<g.target)g.done=false;
+  save();render();}
+function delGoal(id){S.goals=S.goals.filter(g=>g.id!==id);save();render();}
+function openReward(){
+  modal(`<h3>🎁 Nouvelle récompense</h3>
+    <label class="fld"><span>Ta récompense</span><input class="input" id="rw-text" placeholder="Ex : Soirée jeux vidéo"></label>
+    <label class="fld"><span>Coût en points</span><input type="number" class="input" id="rw-cost" value="50" min="5" step="5"></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="addReward()">Ajouter</button></div>`);
+}
+function addReward(){const t=document.getElementById('rw-text').value.trim();if(!t){toast('Décris la récompense');return;}
+  S.rewards.push({id:uid(),text:t,cost:+document.getElementById('rw-cost').value||10,claimed:false});save();closeModal();render();}
+function claimReward(id){const r=S.rewards.find(x=>x.id===id);if(S.points<r.cost){toast('Pas assez de points 😅');return;}
+  S.points-=r.cost;r.claimed=true;save();render();confetti();toast('Récompense débloquée ! Profites-en 🎉');}
+function delReward(id){S.rewards=S.rewards.filter(r=>r.id!==id);save();render();}
+
+/* Exam date quick edit */
+function openExamDate(){
+  modal(`<h3>🗓️ Date de l'examen</h3>
+    <label class="fld"><span>Quand passes-tu ton ${esc(examLabel())} ?</span><input type="date" class="input" id="ed-date" value="${esc(S.profile.examDate)}"></label>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="(function(){S.profile.examDate=document.getElementById('ed-date').value||S.profile.examDate;save();closeModal();render();})()">Enregistrer</button></div>`);
+}
+
+/* Import/export */
+function exportData(){
+  const txt=JSON.stringify(S);
+  navigator.clipboard.writeText(txt).then(()=>toast('Sauvegarde copiée ! Colle-la dans un fichier sûr 📋'))
+    .catch(()=>{modal(`<h3>📋 Ta sauvegarde</h3><p class="muted" style="font-size:13px;margin-bottom:8px">Copie tout ce texte et garde-le précieusement.</p>
+      <textarea class="input" style="min-height:200px" onclick="this.select()">${esc(txt)}</textarea>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">Fermer</button></div>`,true);});
+}
+function openImport(){
+  modal(`<h3>📥 Importer une sauvegarde</h3>
+    <p class="muted" style="font-size:13px;margin-bottom:10px">Colle ici une sauvegarde copiée précédemment. ⚠️ Cela remplacera tes données actuelles.</p>
+    <textarea class="input" id="imp-txt" style="min-height:160px" placeholder="Colle ta sauvegarde ici..."></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Annuler</button>
+    <button class="btn" onclick="doImport()">Importer</button></div>`);
+}
+function doImport(){
+  try{const d=JSON.parse(document.getElementById('imp-txt').value);if(!d||typeof d!=='object')throw 0;
+    S=Object.assign(freshState(),d);save();closeModal();render();toast('Données importées ✓');}
+  catch(e){toast('Sauvegarde invalide ❌');}
+}
+function resetAll(){if(!confirmBox('Tout effacer et recommencer à zéro ? Cette action est irréversible.'))return;
+  S=freshState();save();route={view:'dashboard',sub:null};render();}
+
+/* confirm (native confirm may be blocked) -> use window.confirm fallback simple */
+function confirmBox(msg){try{return window.confirm(msg);}catch(e){return true;}}
+
+/* ============================= POINTS / STREAK / FX ============================= */
+function addPoints(n){S.points=(S.points||0)+n;save();renderSidebar();}
+function registerWin(){
+  const t=todayISO();const last=S.lastWin;
+  if(last===t){save();return;}
+  if(last){const diff=Math.round((parseD(t)-parseD(last))/864e5);S.streak=diff===1?(S.streak+1):1;}
+  else S.streak=1;
+  S.lastWin=t;save();renderSidebar();
+}
+function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.appendChild(el);
+  setTimeout(()=>{el.style.transition='.3s';el.style.opacity='0';el.style.transform='translate(-50%,10px)';setTimeout(()=>el.remove(),300);},2200);}
+
+/* confetti */
+let confCanvas,confCtx,confParts=[],confRAF;
+function confetti(scale){
+  scale=scale||1;confCanvas=document.getElementById('confetti');confCtx=confCanvas.getContext('2d');
+  confCanvas.width=innerWidth;confCanvas.height=innerHeight;
+  const colors=['#6366f1','#ec4899','#f59e0b','#10b981','#0ea5e9','#8b5cf6'];
+  const N=Math.round(90*scale);
+  for(let i=0;i<N;i++)confParts.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight/3,
+    vx:(Math.random()-.5)*10,vy:Math.random()*-12-4,g:.4,r:Math.random()*6+4,
+    c:colors[i%colors.length],a:1,rot:Math.random()*6,vr:(Math.random()-.5)*.4});
+  if(!confRAF)stepConf();
+}
+function stepConf(){
+  confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+  confParts.forEach(p=>{p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.a-=.008;
+    confCtx.save();confCtx.globalAlpha=Math.max(0,p.a);confCtx.translate(p.x,p.y);confCtx.rotate(p.rot);
+    confCtx.fillStyle=p.c;confCtx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6);confCtx.restore();});
+  confParts=confParts.filter(p=>p.a>0&&p.y<confCanvas.height+40);
+  if(confParts.length)confRAF=requestAnimationFrame(stepConf);else{confRAF=null;confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);}
+}
+
+/* sidebar toggle (mobile) */
+function toggleSidebar(open){const sb=document.getElementById('sidebar'),bd=document.getElementById('backdrop');
+  if(open){sb.classList.add('open');bd.classList.add('show');}else{sb.classList.remove('open');bd.classList.remove('show');}}
+
+/* ============================= BOOT ============================= */
+readHash();render();
+initAI();
+window.addEventListener('resize',()=>{if(route.view==='progression')drawStudyChart();});
+</script>
+</body>
+</html>
