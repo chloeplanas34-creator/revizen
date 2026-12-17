@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RéviZen — mon organiseur de révisions</title>
-<meta name="claude:search" content="RéviZen est un organiseur scolaire personnel en français pour gérer ses devoirs, planifier des séances de travail, créer des fiches de révision et des flashcards, et préparer le brevet (puis la seconde). On y suit sa progression, un temps de révision, des objectifs, des récompenses et une série de jours. Tableau de bord avec devoirs du lendemain, contrôles, révisions et motivation.">
+<meta name="claude:search" content="RéviZen est un organiseur scolaire personnel en français pour gérer ses devoirs, planifier des séances de travail, créer des fiches de révision et des flashcards, et préparer le brevet puis le bac (seconde, première, terminale). On y suit sa progression, un temps de révision, des objectifs, des récompenses et une série de jours. Tableau de bord avec devoirs du lendemain, contrôles, révisions et motivation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,600&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -268,6 +268,27 @@ function defaultSecondeSeed(){
     {name:'Espagnol',emoji:'🇪🇸',color:'#f97316',chaps:['Compréhension','Expression','Grammaire']},
   ];
 }
+function defaultPremiereSeed(){
+  return [
+    {name:'Français (bac anticipé)',emoji:'📖',color:'#ec4899',chaps:['La poésie (XIXe-XXIe)','Le roman & le récit','Le théâtre','La littérature d\u2019idées','Méthode du commentaire','Méthode de la dissertation','L\u2019oral : explication linéaire','Question de grammaire']},
+    {name:'Mathématiques (spé)',emoji:'➗',color:'#6366f1',chaps:['Suites numériques','Dérivation','Fonction exponentielle','Trigonométrie','Produit scalaire','Probabilités conditionnelles','Variables aléatoires']},
+    {name:'Histoire-Géo',emoji:'🌍',color:'#f59e0b',chaps:['Révolutions & Empire','L\u2019industrialisation (1848-1871)','La France 1870-1914','Métropolisation','Espaces productifs','Transitions & environnement']},
+    {name:'Enseignement scientifique',emoji:'🔬',color:'#0ea5e9',chaps:['Une longue histoire de la matière','Le Soleil, source d\u2019énergie','La Terre, un astre singulier','Son & musique']},
+    {name:'Physique-Chimie (spé)',emoji:'⚗️',color:'#14b8a6',chaps:['Constitution & transformations de la matière','Mouvement & interactions','Ondes & signaux','Énergie : conversions & transferts']},
+    {name:'Anglais (LVA)',emoji:'🇬🇧',color:'#8b5cf6',chaps:['Compréhension orale & écrite','Expression','Grammaire & vocabulaire']},
+  ];
+}
+function defaultTerminaleSeed(){
+  return [
+    {name:'Philosophie',emoji:'🤔',color:'#64748b',chaps:['La conscience','Le désir','La liberté','Le devoir','Le bonheur','La vérité','L\u2019art','Le travail & la technique','L\u2019État','Méthode : dissertation','Méthode : explication de texte']},
+    {name:'Mathématiques (spé)',emoji:'➗',color:'#6366f1',chaps:['Limites & continuité','Dérivation & convexité','Fonction logarithme','Intégration','Suites','Probabilités (loi binomiale)','Lois à densité','Géométrie dans l\u2019espace']},
+    {name:'Histoire-Géo',emoji:'🌍',color:'#f59e0b',chaps:['La guerre au XXe siècle','Multipolarisation du monde','La France depuis 1945','Mers & océans','Dynamiques territoriales de la France']},
+    {name:'Enseignement scientifique',emoji:'🔬',color:'#0ea5e9',chaps:['Science, climat & société','Le futur des énergies','Une histoire du vivant','L\u2019intelligence artificielle']},
+    {name:'Physique-Chimie (spé)',emoji:'⚗️',color:'#14b8a6',chaps:['Constitution & transformations de la matière','Mouvement & interactions','Ondes & signaux','Énergie : conversions & transferts']},
+    {name:'Anglais (LVA)',emoji:'🇬🇧',color:'#8b5cf6',chaps:['Compréhension','Expression','Grammaire & vocabulaire']},
+    {name:'Grand Oral',emoji:'🎤',color:'#d946ef',chaps:['Choix des 2 questions','Préparation & plan','Entraînement à l\u2019oral','Lien avec le projet d\u2019orientation']},
+  ];
+}
 
 function freshState(){
   const st={
@@ -315,7 +336,9 @@ function nextSchoolInfo(){
   if(d===5) return {dates:[mk(3)],label:'pour lundi'};                       // vendredi
   return {dates:[mk(1)],label:'pour demain'};
 }
-function examLabel(){return S.profile.examMode==='brevet'?'Brevet':'Bac (Seconde)'}
+function examLabel(){return ({brevet:'Brevet',bac:'Bac (Seconde)',premiere:'Bac (Première)',terminale:'Bac (Terminale)'})[S.profile.examMode]||'Mon examen'}
+function levelLabel(){return ({brevet:'3e (brevet)',bac:'seconde',premiere:'première (bac)',terminale:'terminale (bac)'})[S.profile.examMode]||'lycée'}
+function seedForMode(){const f=({brevet:defaultBrevetSeed,bac:defaultSecondeSeed,premiere:defaultPremiereSeed,terminale:defaultTerminaleSeed})[S.profile.examMode]||defaultBrevetSeed;return f()}
 
 /* ============================= AI (sample) ============================= */
 let AI=null, aiTried=false;
@@ -427,6 +450,8 @@ function viewOnboard(){
         <select class="input" id="ob-mode">
           <option value="brevet">🎓 Le Brevet (3e)</option>
           <option value="bac">📘 Début du Bac (Seconde)</option>
+          <option value="premiere">📙 Le Bac (Première)</option>
+          <option value="terminale">📗 Le Bac (Terminale)</option>
         </select></label>
       <label class="fld" style="text-align:left"><span>Veux-tu des matières & chapitres prêts à l'emploi ?</span>
         <select class="input" id="ob-seed">
@@ -441,7 +466,7 @@ function finishOnboard(){
   const mode=document.getElementById('ob-mode').value;
   S.profile.examMode=mode;
   if(document.getElementById('ob-seed').value==='yes')
-    seedFromTemplate(mode==='brevet'?defaultBrevetSeed():defaultSecondeSeed());
+    seedFromTemplate(seedForMode());
   // default rewards
   S.rewards=[
     {id:uid(),text:'Un épisode de ma série 📺',cost:60,claimed:false},
@@ -769,13 +794,21 @@ function brevetMatieres(){
     </div>`;
   }).join('');
 }
-const ANNALES=[
+const ANNALES_BREVET=[
   {name:'Sujets de Brevet (tous)',url:'https://www.sujetsdebrevet.fr',desc:'Annales classées par matière et par année, avec corrigés.'},
   {name:'Maths — APMEP',url:'https://www.apmep.fr/-Brevet-259-',desc:'Tous les sujets de maths du brevet avec corrections détaillées.'},
   {name:'Maths — Freemaths',url:'https://freemaths.fr/dnb',desc:'Annales de maths, fiches et exercices corrigés.'},
   {name:'Annales — L\u2019Étudiant',url:'https://www.letudiant.fr/college/brevet/annales-brevet.html',desc:'Sujets corrigés de toutes les matières du DNB.'},
   {name:'Annales zéro — Eduscol',url:'https://eduscol.education.fr/',desc:'Sujets officiels de référence du ministère.'},
 ];
+const ANNALES_BAC=[
+  {name:'Sujets de Bac (tous)',url:'https://www.sujetdebac.fr',desc:'Annales du bac par matière et par année, avec corrigés.'},
+  {name:'Annales du Bac — L\u2019Étudiant',url:'https://www.letudiant.fr/bac/annales-bac.html',desc:'Sujets corrigés de toutes les matières.'},
+  {name:'Maths — APMEP',url:'https://www.apmep.fr',desc:'Sujets de maths du bac avec corrections détaillées.'},
+  {name:'Maths — Freemaths',url:'https://freemaths.fr',desc:'Annales, fiches et exercices corrigés.'},
+  {name:'Sujets officiels — Eduscol',url:'https://eduscol.education.fr',desc:'Sujets zéro et ressources du ministère.'},
+];
+function currentAnnales(){return S.profile.examMode==='brevet'?ANNALES_BREVET:ANNALES_BAC;}
 function brevetAnnales(){
   return `
   <div class="card" style="margin-bottom:16px">
@@ -783,7 +816,7 @@ function brevetAnnales(){
     <p class="muted" style="font-size:14px">Fais au moins une annale complète par matière avant le jour J. Chronomètre-toi comme en vrai avec la <b>Simulation d'épreuve</b> !</p>
   </div>
   <div class="cards-grid">
-    ${ANNALES.map(a=>`<div class="fcard" style="cursor:default">
+    ${currentAnnales().map(a=>`<div class="fcard" style="cursor:default">
       <h4>${esc(a.name)}</h4>
       <div class="excerpt">${esc(a.desc)}</div>
       <a class="btn sm" href="${esc(a.url)}" target="_blank" rel="noopener" style="text-decoration:none;justify-content:center">Ouvrir le site ↗</a>
@@ -797,11 +830,13 @@ function brevetAnnales(){
   </div>`;
 }
 function brevetSimulation(){
-  const presets=S.profile.examMode==='brevet'?[
-    {m:'Français',min:180},{m:'Mathématiques',min:120},{m:'Histoire-Géo-EMC',min:120},{m:'Sciences (PC/SVT/Techno)',min:60}
-  ]:[
-    {m:'Français',min:120},{m:'Mathématiques',min:120},{m:'Autre matière',min:120}
-  ];
+  const SIM_PRESETS={
+    brevet:[{m:'Français',min:180},{m:'Mathématiques',min:120},{m:'Histoire-Géo-EMC',min:120},{m:'Sciences (PC/SVT/Techno)',min:60}],
+    bac:[{m:'Français',min:120},{m:'Mathématiques',min:90},{m:'Autre matière',min:120}],
+    premiere:[{m:'Français — écrit (bac anticipé)',min:240},{m:'Français — oral',min:30},{m:'Spécialité',min:120},{m:'Autre matière',min:120}],
+    terminale:[{m:'Philosophie',min:240},{m:'Spécialité 1',min:210},{m:'Spécialité 2',min:210},{m:'Grand Oral',min:20}],
+  };
+  const presets=SIM_PRESETS[S.profile.examMode]||SIM_PRESETS.brevet;
   return `
   <div class="card" style="margin-bottom:16px">
     <h3 style="font-size:17px;margin-bottom:6px">⏱️ Simulation d'épreuve</h3>
@@ -922,10 +957,12 @@ function viewParametres(){
       <select class="input" id="set-mode">
         <option value="brevet" ${S.profile.examMode==='brevet'?'selected':''}>🎓 Brevet (3e)</option>
         <option value="bac" ${S.profile.examMode==='bac'?'selected':''}>📘 Bac — Seconde</option>
+        <option value="premiere" ${S.profile.examMode==='premiere'?'selected':''}>📙 Bac — Première</option>
+        <option value="terminale" ${S.profile.examMode==='terminale'?'selected':''}>📗 Bac — Terminale</option>
       </select></label>
     <label class="fld"><span>Date de l'examen</span><input type="date" class="input" id="set-date" value="${esc(S.profile.examDate)}"></label>
     <button class="btn" onclick="saveProfile()">💾 Enregistrer</button>
-    <p class="faint" style="font-size:12.5px;margin-top:10px">Astuce : l'an prochain, passe simplement sur « Bac — Seconde » pour adapter l'appli. 😉</p>
+    <p class="faint" style="font-size:12.5px;margin-top:10px">Astuce : chaque année, choisis ta nouvelle classe (Seconde → Première → Terminale) pour adapter l'appli. 😉</p>
   </div>
 
   <div class="card" style="margin-bottom:16px">
@@ -954,7 +991,7 @@ function saveProfile(){
   S.profile.examDate=document.getElementById('set-date').value||S.profile.examDate;
   save();render();toast('Profil enregistré ✓');
 }
-function reseed(){seedFromTemplate(S.profile.examMode==='brevet'?defaultBrevetSeed():defaultSecondeSeed());save();render();toast('Matières chargées ✨');}
+function reseed(){seedFromTemplate(seedForMode());save();render();toast('Matières chargées ✨');}
 
 /* ============================= MODALS ============================= */
 function modal(html,wide){document.getElementById('modal-root').innerHTML=
@@ -1112,7 +1149,7 @@ async function genFiche(){
   const btn=document.getElementById('fai-go');btn.disabled=true;btn.textContent='⏳ Rédaction...';
   const st=document.getElementById('fai-status');st.innerHTML='<p class="muted" style="font-size:13px">L\u2019IA réfléchit...</p>';
   try{
-    const prompt=`Tu es un professeur. Rédige une FICHE DE RÉVISION synthétique, claire et structurée pour un élève de ${S.profile.examMode==='brevet'?'3e (brevet)':'seconde'} sur : "${topic}".
+    const prompt=`Tu es un professeur. Rédige une FICHE DE RÉVISION synthétique, claire et structurée pour un élève de ${levelLabel()} sur : "${topic}".
 Utilise du Markdown simple : titres avec #, ## ; listes avec - ; **gras** pour les mots importants.
 Inclus : définition(s) clés, points essentiels à retenir, formules/méthodes si pertinent, un exemple, et 2-3 pièges à éviter. Sois concis (fiche d'une page). Réponds uniquement avec la fiche.`;
     const res=await AI(prompt,{modelTier:'default'});
@@ -1206,7 +1243,7 @@ async function genDeck(did){
   const btn=document.getElementById('dai-go');btn.disabled=true;btn.textContent='⏳ Création...';
   const st=document.getElementById('dai-status');st.innerHTML='<p class="muted" style="font-size:13px">L\u2019IA prépare tes cartes...</p>';
   try{
-    const prompt=`Crée ${n} flashcards de révision pour un élève de ${S.profile.examMode==='brevet'?'3e (brevet)':'seconde'} sur le sujet : "${topic}".
+    const prompt=`Crée ${n} flashcards de révision pour un élève de ${levelLabel()} sur le sujet : "${topic}".
 Chaque carte : une question courte (recto) et une réponse concise (verso). Réponds UNIQUEMENT en JSON : un tableau d'objets {"q":"...","a":"..."}. Pas de texte autour.`;
     const data=await AI.json(prompt,{modelTier:'default'});
     const cards=(Array.isArray(data)?data:(data&&data.cards)||[]).filter(c=>c&&c.q&&c.a).map(c=>({q:String(c.q),a:String(c.a)}));
@@ -1240,7 +1277,7 @@ async function genTrain(withCorr){
   const btn=document.getElementById('tr-go');btn.disabled=true;btn.textContent='⏳...';
   const st=document.getElementById('tr-status');st.innerHTML='<p class="muted" style="font-size:13px">Préparation du sujet...</p>';
   try{
-    const prompt=`Crée un petit sujet d'entraînement type ${S.profile.examMode==='brevet'?'brevet (3e)':'seconde'} sur "${topic}".
+    const prompt=`Crée un petit sujet d'entraînement type ${levelLabel()} sur "${topic}".
 Donne 3 à 4 exercices progressifs avec les points. Utilise du Markdown (## Exercice 1, listes). N'inclus PAS la correction (elle sera demandée ensuite). Termine par "---" puis "## Correction" avec les réponses détaillées.`;
     const res=await AI(prompt,{modelTier:'default'});
     document.getElementById('tr-out').innerHTML=mdSafe((res&&res.text)||'');
@@ -1276,7 +1313,7 @@ function stopSim(done){if(sim.t)clearInterval(sim.t);
   closeModal();render();}
 async function genSimSubject(){
   const btn=document.getElementById('sim-gen');btn.disabled=true;btn.textContent='⏳...';
-  try{const prompt=`Donne un sujet d'épreuve type ${S.profile.examMode==='brevet'?'brevet':'seconde'} de ${sim.subject}, avec plusieurs exercices/questions et le barème, en Markdown. Pas de correction.`;
+  try{const prompt=`Donne un sujet d'épreuve type ${levelLabel()} de ${sim.subject}, avec plusieurs exercices/questions et le barème, en Markdown. Pas de correction.`;
     const res=await AI(prompt,{modelTier:'default'});document.getElementById('sim-subject').innerHTML=mdSafe((res&&res.text)||'');btn.textContent='🔄 Autre sujet';btn.disabled=false;
   }catch(e){btn.disabled=false;btn.textContent='✨ Me donner un sujet';}
 }
