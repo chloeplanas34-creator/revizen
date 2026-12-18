@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; object-src 'none'">
 <title>RéviZen — mon organiseur de révisions</title>
 <meta name="claude:search" content="RéviZen est un organiseur scolaire personnel en français pour gérer ses devoirs, planifier des séances de travail, créer des fiches de révision et des flashcards, et préparer le brevet puis le bac (seconde, première, terminale). On y suit sa progression, un temps de révision, des objectifs, des récompenses et une série de jours. Tableau de bord avec devoirs du lendemain, contrôles, révisions et motivation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -224,6 +225,16 @@ label.fld span{display:block;font-size:13px;color:var(--muted);margin-bottom:5px
   .hello h1{font-size:24px}
   .planner{grid-template-columns:repeat(7,minmax(118px,1fr))}
 }
+/* ---------- Comptes & manuels ---------- */
+.rz-auth .sidebar,.rz-auth .topbar{display:none}
+.rz-auth .main{padding-top:24px}
+.auth-wrap{min-height:80vh;display:grid;place-items:center}
+.auth-card{width:100%;max-width:420px}
+.logo-big{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--primary),var(--violet));display:inline-grid;place-items:center;font-size:34px;box-shadow:var(--shadow)}
+.auth-err{color:var(--red);font-size:13.5px;min-height:18px;margin-bottom:10px;font-weight:700}
+.auth-card a{color:var(--primary-d);font-weight:800}
+.btn:disabled{opacity:.6;cursor:default;transform:none}
+@media(max-width:560px){.modal{padding:18px}.item .icon-btn{width:30px}}
 </style>
 </head>
 <body>
@@ -296,6 +307,8 @@ function freshState(){
     subjects:[], homework:[], sessions:[], exams:[], revisions:[],
     fiches:[], decks:[], chapters:[],
     studyLog:{}, goals:[], rewards:[],
+    manuals:[], msessions:[], mgoals:[], years:[], yearId:null, archivedChapters:[],
+    availability:{days:[45,45,90,45,45,120,90]}, wantedSubjects:[], sugDismissed:{},
     points:0, streak:0, lastWin:null, onboarded:false,
     createdAt:Date.now()
   };
@@ -306,7 +319,7 @@ function load(){
   try{const r=localStorage.getItem(KEY);if(r)return Object.assign(freshState(),JSON.parse(r));}catch(e){}
   return freshState();
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){if(window.RZ_PERSIST){RZ_PERSIST();return;}try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function uid(){return Math.random().toString(36).slice(2,10)}
 
 /* seed subjects+chapters from a template */
@@ -373,6 +386,7 @@ const VIEWS={
   devoirs:{ic:'📝',label:'Devoirs'},
   planning:{ic:'📅',label:'Planning'},
   revisions:{ic:'📚',label:'Révisions',subs:{fiches:'Fiches',flashcards:'Flashcards',chapitres:'Chapitres'}},
+  manuels:{ic:'📖',label:'Manuels',subs:{bibliotheque:'Mes manuels',seances:'Séances',suggestions:'Suggestions',historique:'Historique & objectifs',archives:'Archives'}},
   brevet:{ic:'🎓',label:'Brevet',subs:{programme:'Programme',matieres:'Matières & chapitres',annales:'Annales & sujets',simulation:'Simulation d\u2019épreuve'}},
   progression:{ic:'📈',label:'Progression'},
   parametres:{ic:'⚙️',label:'Paramètres'},
@@ -427,6 +441,7 @@ function render(){
     case 'devoirs':html=viewDevoirs();break;
     case 'planning':html=viewPlanning();break;
     case 'revisions':html=viewRevisions();break;
+    case 'manuels':html=viewManuels();break;
     case 'brevet':html=viewBrevet();break;
     case 'progression':html=viewProgression();break;
     case 'parametres':html=viewParametres();break;
@@ -959,6 +974,8 @@ function viewParametres(){
         <option value="bac" ${S.profile.examMode==='bac'?'selected':''}>📘 Bac — Seconde</option>
         <option value="premiere" ${S.profile.examMode==='premiere'?'selected':''}>📙 Bac — Première</option>
         <option value="terminale" ${S.profile.examMode==='terminale'?'selected':''}>📗 Bac — Terminale</option>
+        <option value="college" ${S.profile.examMode==='college'?'selected':''}>🏫 Collège (6e–4e)</option>
+        <option value="sup" ${S.profile.examMode==='sup'?'selected':''}>🎓 Études supérieures</option>
       </select></label>
     <label class="fld"><span>Date de l'examen</span><input type="date" class="input" id="set-date" value="${esc(S.profile.examDate)}"></label>
     <button class="btn" onclick="saveProfile()">💾 Enregistrer</button>
@@ -1461,9 +1478,12 @@ function toggleSidebar(open){const sb=document.getElementById('sidebar'),bd=docu
   if(open){sb.classList.add('open');bd.classList.add('show');}else{sb.classList.remove('open');bd.classList.remove('show');}}
 
 /* ============================= BOOT ============================= */
-readHash();render();
-initAI();
+/* le démarrage (comptes, synchro, rendu) est fait par RZ_BOOT dans revizen-plus.js */
 window.addEventListener('resize',()=>{if(route.view==='progression')drawStudyChart();});
 </script>
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="revizen-plus.js"></script>
+<script src="revizen-manuels.js"></script>
 </body>
 </html>
